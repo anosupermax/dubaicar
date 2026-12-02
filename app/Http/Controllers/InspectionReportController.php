@@ -269,7 +269,7 @@ class InspectionReportController extends Controller
             'transmission' => 'nullable|string|max:100',
             'vehicle_condition' => 'nullable|string|max:100',
             'powertrain' => 'nullable|string|max:100',
-            'quality_rating' => 'required|numeric|min:0|max:5',
+            'quality_rating' => 'required|integer|min:1|max:5',
             'quality_label' => 'required|in:Excellent,Good,Conditional,Poor',
             'recommendation' => 'required|in:Pass,Pass - Repairs Recommended,Do Not Purchase,Further Inspection Required',
             'cover_photo' => ($updating ? 'nullable' : 'required').'|image|mimes:jpg,jpeg,png,webp|max:5120',

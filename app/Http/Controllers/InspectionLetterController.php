@@ -32,7 +32,7 @@ class InspectionLetterController extends Controller
         $data = $request->validate([
             'car_name' => 'required|string|max:255',
             'vin' => 'nullable|string|max:100',
-            'rating' => 'required|string|max:100',
+            'rating' => 'required|integer|min:1|max:5',
             'car_price' => 'required|numeric|min:0|max:9999999999999.99',
             'customer_name' => 'required|string|max:255',
             'customer_phone' => 'required|string|max:30',
@@ -42,6 +42,7 @@ class InspectionLetterController extends Controller
 
         $photoUpload = $data['car_photo'];
         unset($data['car_photo']);
+        $data['rating'] .= ' / 5';
 
         $photoPath = $photoUpload->store('inspection-letters', 'private');
         if (! $photoPath) {
@@ -82,7 +83,7 @@ class InspectionLetterController extends Controller
         $data = $request->validate([
             'car_name' => 'required|string|max:255',
             'vin' => 'nullable|string|max:100',
-            'rating' => 'required|string|max:100',
+            'rating' => 'required|integer|min:1|max:5',
             'car_price' => 'required|numeric|min:0|max:9999999999999.99',
             'customer_name' => 'required|string|max:255',
             'customer_phone' => 'required|string|max:30',
@@ -91,6 +92,7 @@ class InspectionLetterController extends Controller
         ]);
 
         $old = $inspectionLetter->toArray();
+        $data['rating'] .= ' / 5';
         $oldPhotoPath = null;
         if (isset($data['car_photo'])) {
             $photoPath = $data['car_photo']->store('inspection-letters', 'private');

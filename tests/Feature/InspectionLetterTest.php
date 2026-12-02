@@ -21,7 +21,7 @@ class InspectionLetterTest extends TestCase
         return [
             'car_name' => 'Toyota Corolla',
             'vin' => 'JTDBU4EE9AC434135',
-            'rating' => '4.5 / 5',
+            'rating' => '4',
             'car_price' => '18500000',
             'customer_name' => 'Jane Doe',
             'customer_phone' => '08012345678',
@@ -39,7 +39,9 @@ class InspectionLetterTest extends TestCase
             ->get(route('admin.inspection-letters.create'))
             ->assertOk()
             ->assertSee('New Car Inspection Letter')
-            ->assertSee('Picture of the car');
+            ->assertSee('Picture of the car')
+            ->assertSee('role="radiogroup"', false)
+            ->assertSee('4 out of 5 stars', false);
 
         $this->actingAs($owner)
             ->post(route('admin.inspection-letters.store'), $this->payload())
@@ -49,6 +51,7 @@ class InspectionLetterTest extends TestCase
         $this->assertSame('Toyota Corolla', $letter->car_name);
         $this->assertSame('Jane Doe', $letter->customer_name);
         $this->assertSame('18500000.00', $letter->car_price);
+        $this->assertSame('4 / 5', $letter->rating);
         Storage::disk('private')->assertExists($letter->car_photo_path);
 
         $this->actingAs($owner)
@@ -212,6 +215,20 @@ class InspectionLetterTest extends TestCase
         $this->actingAs($owner)
             ->post(route('admin.inspection-letters.store'), $payload)
             ->assertSessionHasErrors(['car_name', 'car_photo']);
+
+        $this->assertDatabaseCount('inspection_letters', 0);
+    }
+
+    public function test_inspection_letter_rating_must_be_between_one_and_five_stars(): void
+    {
+        Storage::fake('private');
+        $owner = User::factory()->create(['role' => 'owner']);
+        $payload = $this->payload();
+        $payload['rating'] = '6';
+
+        $this->actingAs($owner)
+            ->post(route('admin.inspection-letters.store'), $payload)
+            ->assertSessionHasErrors('rating');
 
         $this->assertDatabaseCount('inspection_letters', 0);
     }

@@ -48,7 +48,7 @@
     <div><label class="lbl">Transmission</label><input name="transmission" value="{{ old('transmission',$inspectionReport?->transmission ?? '') }}" class="input"></div>
     <div><label class="lbl">Vehicle condition</label><input name="vehicle_condition" value="{{ old('vehicle_condition',$inspectionReport?->vehicle_condition ?? '') }}" class="input"></div>
     <div><label class="lbl">Powertrain</label><input name="powertrain" value="{{ old('powertrain',$inspectionReport?->powertrain ?? '') }}" class="input"></div>
-    <div><label class="lbl">Quality rating (0–5) *</label><input name="quality_rating" type="number" step="0.1" min="0" max="5" value="{{ old('quality_rating',$inspectionReport?->quality_rating ?? '') }}" class="input" required></div>
+    <div><x-star-rating name="quality_rating" label="Quality rating" :value="old('quality_rating', $inspectionReport?->quality_rating ?? '')" /></div>
     <div><label class="lbl">Quality assessment *</label><select name="quality_label" class="input" required><option value="">Choose…</option>@foreach(['Excellent','Good','Conditional','Poor'] as $label)<option value="{{ $label }}" {{ old('quality_label',$inspectionReport?->quality_label) === $label ? 'selected' : '' }}>{{ $label }}</option>@endforeach</select></div>
     <div class="md:col-span-3"><label class="lbl">Final recommendation *</label><select name="recommendation" class="input" required><option value="">Choose…</option>@foreach(['Pass','Pass - Repairs Recommended','Do Not Purchase','Further Inspection Required'] as $recommendation)<option value="{{ $recommendation }}" {{ old('recommendation',$inspectionReport?->recommendation) === $recommendation ? 'selected' : '' }}>{{ $recommendation }}</option>@endforeach</select></div>
   </div>

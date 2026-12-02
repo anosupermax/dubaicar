@@ -14,7 +14,7 @@
     <div class="grid md:grid-cols-2 gap-4">
       <div><label class="lbl">Car name *</label><input name="car_name" value="{{ old('car_name',$inspectionLetter->car_name ?? '') }}" class="input" required maxlength="255"></div>
       <div><label class="lbl">VIN</label><input name="vin" value="{{ old('vin',$inspectionLetter->vin ?? '') }}" class="input" maxlength="100"></div>
-      <div><label class="lbl">Rating *</label><input name="rating" value="{{ old('rating',$inspectionLetter->rating ?? '') }}" class="input" placeholder="e.g. 4.5 / 5" required maxlength="100"></div>
+      <div><x-star-rating name="rating" label="Rating" :value="old('rating', $inspectionLetter->rating ?? '')" /></div>
       <div><label class="lbl">Car price (₦) *</label><input name="car_price" type="number" min="0" step="0.01" value="{{ old('car_price',$inspectionLetter->car_price ?? '') }}" class="input" required></div>
       <div><label class="lbl">Customer name *</label><input name="customer_name" value="{{ old('customer_name',$inspectionLetter->customer_name ?? '') }}" class="input" required maxlength="255"></div>
       <div><label class="lbl">Phone *</label><input name="customer_phone" type="tel" value="{{ old('customer_phone',$inspectionLetter->customer_phone ?? '') }}" class="input" required maxlength="30"></div>

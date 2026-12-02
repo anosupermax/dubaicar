@@ -39,7 +39,7 @@ class InspectionReportTest extends TestCase
             'transmission' => 'Automatic',
             'vehicle_condition' => 'Foreign',
             'powertrain' => 'Petrol',
-            'quality_rating' => '3.6',
+            'quality_rating' => '4',
             'quality_label' => 'Conditional',
             'recommendation' => 'Pass - Repairs Recommended',
             'cover_photo' => UploadedFile::fake()->image('cover.jpg'),
@@ -77,7 +77,9 @@ class InspectionReportTest extends TestCase
             ->assertSee('Main vehicle photo')
             ->assertSee('Key issue photos')
             ->assertSee('Drag and drop photos here')
-            ->assertSee('inspection-photo-previews');
+            ->assertSee('inspection-photo-previews')
+            ->assertSee('role="radiogroup"', false)
+            ->assertSee('5 out of 5 stars', false);
 
         $this->actingAs($owner)
             ->post(route('admin.inspection-reports.store'), $this->payload())
@@ -286,6 +288,20 @@ class InspectionReportTest extends TestCase
                 'independence_confirmed',
                 'cover_photo',
             ]);
+
+        $this->assertDatabaseCount('inspection_reports', 0);
+    }
+
+    public function test_inspection_report_rating_must_be_between_one_and_five_stars(): void
+    {
+        Storage::fake('private');
+        $owner = User::factory()->create(['role' => 'owner']);
+        $payload = $this->payload();
+        $payload['quality_rating'] = '0';
+
+        $this->actingAs($owner)
+            ->post(route('admin.inspection-reports.store'), $payload)
+            ->assertSessionHasErrors('quality_rating');
 
         $this->assertDatabaseCount('inspection_reports', 0);
     }

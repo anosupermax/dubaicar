@@ -18,6 +18,7 @@
       <td>₦{{ number_format((float) $letter->car_price, 2) }}</td>
       <td><div class="flex items-center gap-2">
         <a href="{{ route('admin.inspection-letters.show',$letter) }}" class="text-blue-700 font-semibold">Open</a>
+        <a href="{{ route('admin.inspection-letters.send-form',$letter) }}" class="text-emerald-700 font-semibold">Send letter</a>
         <a href="{{ route('admin.inspection-letters.edit',$letter) }}" class="text-amber-700 font-semibold">Edit</a>
         <form method="POST" action="{{ route('admin.inspection-letters.destroy',$letter) }}">@csrf @method('DELETE')<button class="text-red-700 font-semibold">Delete</button></form>
       </div></td>

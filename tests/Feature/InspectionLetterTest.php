@@ -82,6 +82,11 @@ class InspectionLetterTest extends TestCase
         $letter = InspectionLetter::firstOrFail();
 
         $this->actingAs($owner)
+            ->get(route('admin.inspection-letters.index'))
+            ->assertOk()
+            ->assertSee(route('admin.inspection-letters.send-form', $letter));
+
+        $this->actingAs($owner)
             ->get(route('admin.inspection-letters.show', $letter))
             ->assertOk()
             ->assertSee(route('admin.inspection-letters.send-form', $letter));

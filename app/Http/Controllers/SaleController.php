@@ -1,0 +1,267 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Customer;
+use App\Models\VehiclePurchase;
+use App\Models\VehicleSale;
+use App\Models\VehicleSwap;
+use App\Services\Money;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class SaleController extends Controller
+{
+    public function vehicles(Request $request)
+    {
+        $q = VehicleSale::withCount('payments');
+        if ($s = $request->get('search')) $q->where(fn ($w) => $w->where('make', 'like', "%{$s}%")->orWhere('model', 'like', "%{$s}%")->orWhere('stock_number', 'like', "%{$s}%"));
+        if ($st = $request->get('status')) $q->where('sale_status', $st);
+        $vehicles = $q->latest()->paginate(12)->withQueryString();
+        return view('sales.vehicles', compact('vehicles'));
+    }
+
+    public function vehicleCreate() { return view('sales.vehicle-form', ['v' => new VehicleSale()]); }
+
+    public function vehicleEdit(VehicleSale $vehicle)
+    {
+        if ($vehicle->sale_status !== 'Available' || $vehicle->payments()->exists()) {
+            return redirect()->route('sales.vehicle-show', $vehicle)->withErrors(['vehicle' => 'Only available listings without payment history can be edited.']);
+        }
+
+        return view('sales.vehicle-form', ['v' => $vehicle]);
+    }
+
+    public function vehicleStore(Request $request)
+    {
+        $data = $request->validate([
+            'make' => 'required|string|max:100', 'model' => 'required|string|max:100', 'year' => 'nullable|integer|min:1990|max:2027',
+            'vin' => 'nullable|string|max:50', 'plate_number' => 'nullable|string|max:30', 'color' => 'nullable|string|max:50',
+            'mileage' => 'nullable|string|max:50', 'description' => 'nullable|string', 'price' => 'required|numeric|min:0',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+        $imagePath = $request->hasFile('photo') ? $request->file('photo')->store('listings', 'public') : null;
+        $sale = VehicleSale::create([
+            ...collect($data)->except(['price', 'photo'])->toArray(),
+            'image_path' => $imagePath ? 'storage/' . $imagePath : null,
+            'stock_number' => 'DCC-STK-' . date('Y') . '-' . str_pad((string) (VehicleSale::count() + 1), 5, '0', STR_PAD_LEFT),
+            'price_kobo' => Money::toKobo($data['price']), 'balance_kobo' => Money::toKobo($data['price']),
+            'sale_status' => 'Available', 'payment_status' => 'Unpaid',
+        ]);
+        AuditLog::record(auth()->user(), 'Sale Vehicle Listed', 'VehicleSale', $sale->id, null, $sale->toArray());
+        return redirect()->route('sales.vehicles')->with('success', 'Vehicle listed for sale.');
+    }
+
+    public function vehicleUpdate(Request $request, VehicleSale $vehicle)
+    {
+        if ($vehicle->sale_status !== 'Available' || $vehicle->payments()->exists()) {
+            return back()->withErrors(['vehicle' => 'Only available listings without payment history can be edited.']);
+        }
+
+        $data = $request->validate([
+            'make' => 'required|string|max:100', 'model' => 'required|string|max:100', 'year' => 'nullable|integer|min:1990|max:2027',
+            'vin' => 'nullable|string|max:50', 'plate_number' => 'nullable|string|max:30', 'color' => 'nullable|string|max:50',
+            'mileage' => 'nullable|string|max:50', 'description' => 'nullable|string', 'price' => 'required|numeric|min:0',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+        $old = $vehicle->toArray();
+        $priceKobo = Money::toKobo($data['price']);
+        if ($priceKobo < $vehicle->deposit_kobo) {
+            return back()->withErrors(['price' => 'The listing price cannot be lower than the recorded deposit.'])->withInput();
+        }
+        $updates = collect($data)->except(['price', 'photo'])->toArray();
+        $updates['price_kobo'] = $priceKobo;
+        $updates['balance_kobo'] = $updates['price_kobo'] - $vehicle->deposit_kobo;
+        if ($request->hasFile('photo')) {
+            $updates['image_path'] = 'storage/' . $request->file('photo')->store('listings', 'public');
+        }
+        $vehicle->update($updates);
+        AuditLog::record(auth()->user(), 'Sale Vehicle Edited', 'VehicleSale', $vehicle->id, $old, $vehicle->fresh()->toArray());
+
+        return redirect()->route('sales.vehicle-show', $vehicle)->with('success', 'Vehicle listing updated.');
+    }
+
+    public function vehicleDestroy(VehicleSale $vehicle)
+    {
+        if ($vehicle->sale_status !== 'Available' || $vehicle->payments()->exists()) {
+            return back()->withErrors(['vehicle' => 'Only available listings without payment history can be deleted.']);
+        }
+
+        $old = $vehicle->toArray();
+        DB::transaction(function () use ($vehicle, $old): void {
+            AuditLog::record(auth()->user(), 'Sale Vehicle Deleted', 'VehicleSale', $vehicle->id, $old, null);
+            $vehicle->delete();
+        });
+
+        return redirect()->route('sales.vehicles')->with('success', 'Vehicle listing deleted.');
+    }
+
+    public function vehicleShow(VehicleSale $vehicle)
+    {
+        return view('sales.vehicle-show', compact('vehicle'));
+    }
+
+    public function sell(Request $request, VehicleSale $vehicle)
+    {
+        $data = $request->validate([
+            'buyer_customer_id' => 'nullable|exists:customers,id', 'buyer_name' => 'required|string|max:255',
+            'buyer_phone' => 'required|string|max:30', 'sale_price' => 'required|numeric|min:0',
+        ]);
+        $old = $vehicle->toArray();
+        $vehicle->update([
+            'buyer_customer_id' => $data['buyer_customer_id'] ?? null, 'buyer_name' => $data['buyer_name'],
+            'buyer_phone' => $data['buyer_phone'], 'sale_price_kobo' => Money::toKobo($data['sale_price']),
+            'balance_kobo' => Money::toKobo($data['sale_price']) - $vehicle->deposit_kobo,
+            'sale_status' => 'Sold', 'sale_date' => now()->toDateString(), 'sales_officer_id' => auth()->id(),
+        ]);
+        AuditLog::record(auth()->user(), 'Vehicle Sold', 'VehicleSale', $vehicle->id, $old, $vehicle->fresh()->toArray());
+        return back()->with('success', 'Sale recorded. Record payment under Payments → Car Sale to complete finances.');
+    }
+
+    public function purchases()
+    {
+        $purchases = VehiclePurchase::latest()->paginate(12);
+        return view('sales.purchases', compact('purchases'));
+    }
+
+    public function purchaseEdit(VehiclePurchase $purchase)
+    {
+        if ($purchase->status !== 'Under Review' || $purchase->payment_status !== 'Pending') {
+            return back()->withErrors(['purchase' => 'Only pending purchase offers can be edited.']);
+        }
+
+        return view('sales.purchase-form', compact('purchase'));
+    }
+
+    public function purchaseUpdate(Request $request, VehiclePurchase $purchase)
+    {
+        if ($purchase->status !== 'Under Review' || $purchase->payment_status !== 'Pending') {
+            return back()->withErrors(['purchase' => 'Only pending purchase offers can be edited.']);
+        }
+
+        $data = $request->validate([
+            'seller_name' => 'required|string|max:255', 'seller_phone' => 'nullable|string|max:30',
+            'make' => 'required|string|max:255', 'model' => 'required|string|max:255', 'year' => 'nullable|integer',
+            'vin' => 'nullable|string|max:255', 'plate_number' => 'nullable|string|max:255', 'mileage' => 'nullable|string|max:255',
+            'inspection_notes' => 'nullable|string', 'offer_price' => 'required|numeric|min:0', 'agreed_price' => 'nullable|numeric|min:0',
+        ]);
+        $old = $purchase->toArray();
+        $purchase->update([
+            ...collect($data)->except(['offer_price', 'agreed_price'])->toArray(),
+            'offer_price_kobo' => Money::toKobo($data['offer_price']),
+            'agreed_price_kobo' => Money::toKobo($data['agreed_price'] ?? $data['offer_price']),
+        ]);
+        AuditLog::record(auth()->user(), 'Vehicle Purchase Offer Edited', 'VehiclePurchase', $purchase->id, $old, $purchase->fresh()->toArray());
+
+        return redirect()->route('sales.purchases')->with('success', 'Purchase offer updated.');
+    }
+
+    public function purchaseDestroy(VehiclePurchase $purchase)
+    {
+        if ($purchase->status !== 'Under Review' || $purchase->payment_status !== 'Pending') {
+            return back()->withErrors(['purchase' => 'Only pending purchase offers can be deleted.']);
+        }
+
+        $old = $purchase->toArray();
+        AuditLog::record(auth()->user(), 'Vehicle Purchase Offer Deleted', 'VehiclePurchase', $purchase->id, $old, null);
+        $purchase->delete();
+
+        return redirect()->route('sales.purchases')->with('success', 'Purchase offer deleted.');
+    }
+
+    public function purchaseStore(Request $request)
+    {
+        $data = $request->validate([
+            'seller_name' => 'required|string|max:255', 'seller_phone' => 'nullable|string|max:30',
+            'make' => 'required|string', 'model' => 'required|string', 'year' => 'nullable|integer',
+            'vin' => 'nullable|string', 'plate_number' => 'nullable|string', 'mileage' => 'nullable|string',
+            'inspection_notes' => 'nullable|string', 'offer_price' => 'required|numeric|min:0', 'agreed_price' => 'nullable|numeric|min:0',
+        ]);
+        VehiclePurchase::create([
+            ...collect($data)->except(['offer_price', 'agreed_price'])->toArray(),
+            'offer_price_kobo' => Money::toKobo($data['offer_price']),
+            'agreed_price_kobo' => Money::toKobo($data['agreed_price'] ?? $data['offer_price']),
+            'status' => 'Under Review',
+        ]);
+        return back()->with('success', 'Purchase offer recorded.');
+    }
+
+    public function swaps()
+    {
+        $swaps = VehicleSwap::with('customer')->latest()->paginate(12);
+        $customers = Customer::orderBy('full_name')->get();
+        return view('sales.swaps', compact('swaps', 'customers'));
+    }
+
+    public function swapEdit(VehicleSwap $swap)
+    {
+        if ($swap->status !== 'Under Review' || $swap->payment_status !== 'Pending') {
+            return back()->withErrors(['swap' => 'Only pending swap valuations can be edited.']);
+        }
+
+        return view('sales.swap-form', [
+            'swap' => $swap,
+            'customers' => Customer::orderBy('full_name')->get(),
+        ]);
+    }
+
+    public function swapUpdate(Request $request, VehicleSwap $swap)
+    {
+        if ($swap->status !== 'Under Review' || $swap->payment_status !== 'Pending') {
+            return back()->withErrors(['swap' => 'Only pending swap valuations can be edited.']);
+        }
+
+        $data = $request->validate([
+            'customer_id' => 'required|exists:customers,id', 'customer_vehicle_desc' => 'required|string',
+            'customer_vehicle_value' => 'required|numeric|min:0', 'dcc_vehicle_desc' => 'required|string',
+            'dcc_vehicle_value' => 'required|numeric|min:0',
+        ]);
+        $diff = Money::toKobo($data['dcc_vehicle_value']) - Money::toKobo($data['customer_vehicle_value']);
+        $old = $swap->toArray();
+        $swap->update([
+            'customer_id' => $data['customer_id'],
+            'customer_vehicle_desc' => $data['customer_vehicle_desc'],
+            'customer_vehicle_value_kobo' => Money::toKobo($data['customer_vehicle_value']),
+            'dcc_vehicle_desc' => $data['dcc_vehicle_desc'],
+            'dcc_vehicle_value_kobo' => Money::toKobo($data['dcc_vehicle_value']),
+            'difference_kobo' => $diff,
+            'difference_paid_by' => $diff > 0 ? 'Customer' : 'DCC',
+        ]);
+        AuditLog::record(auth()->user(), 'Vehicle Swap Valuation Edited', 'VehicleSwap', $swap->id, $old, $swap->fresh()->toArray());
+
+        return redirect()->route('sales.swaps')->with('success', 'Swap valuation updated.');
+    }
+
+    public function swapDestroy(VehicleSwap $swap)
+    {
+        if ($swap->status !== 'Under Review' || $swap->payment_status !== 'Pending') {
+            return back()->withErrors(['swap' => 'Only pending swap valuations can be deleted.']);
+        }
+
+        $old = $swap->toArray();
+        AuditLog::record(auth()->user(), 'Vehicle Swap Valuation Deleted', 'VehicleSwap', $swap->id, $old, null);
+        $swap->delete();
+
+        return redirect()->route('sales.swaps')->with('success', 'Swap valuation deleted.');
+    }
+
+    public function swapStore(Request $request)
+    {
+        $data = $request->validate([
+            'customer_id' => 'required|exists:customers,id', 'customer_vehicle_desc' => 'required|string',
+            'customer_vehicle_value' => 'required|numeric|min:0', 'dcc_vehicle_desc' => 'required|string',
+            'dcc_vehicle_value' => 'required|numeric|min:0',
+        ]);
+        $diff = Money::toKobo($data['dcc_vehicle_value']) - Money::toKobo($data['customer_vehicle_value']);
+        VehicleSwap::create([
+            'customer_id' => $data['customer_id'], 'customer_vehicle_desc' => $data['customer_vehicle_desc'],
+            'customer_vehicle_value_kobo' => Money::toKobo($data['customer_vehicle_value']),
+            'dcc_vehicle_desc' => $data['dcc_vehicle_desc'],
+            'dcc_vehicle_value_kobo' => Money::toKobo($data['dcc_vehicle_value']),
+            'difference_kobo' => $diff, 'difference_paid_by' => $diff > 0 ? 'Customer' : 'DCC',
+            'status' => 'Under Review',
+        ]);
+        return back()->with('success', 'Swap valuation recorded. Difference: ' . Money::format(abs($diff)) . ' payable by ' . ($diff > 0 ? 'Customer' : 'DCC') . '.');
+    }
+}

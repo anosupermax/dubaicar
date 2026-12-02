@@ -4,6 +4,9 @@
 <style>
 @page { size:A4; margin:0; }
 .letter-sheet { position:relative; width:min(100%,210mm); min-height:297mm; margin:0 auto; padding:14mm 15mm 11mm; background:#fff; color:#171717; }
+.letter-brand { display:flex; flex-direction:column; align-items:flex-end; text-align:right; margin-bottom:5mm; }
+.letter-brand img { height:15mm; width:auto; object-fit:contain; }
+.letter-brand-name { margin-top:1mm; font-family:"Brush Script MT","Segoe Script","DejaVu Serif",cursive; font-size:20pt; font-weight:700; line-height:1.05; color:#1d4ed8; }
 .letter-photo { width:100%; height:58mm; border:1px solid #444; display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .letter-photo img { width:100%; height:100%; object-fit:contain; }
 .letter-details { padding-top:53mm; }
@@ -41,8 +44,14 @@
         <p><b>Email:</b> {{ $inspectionLetter->customer_email ?: '—' }}</p>
       </div>
     </div>
-    <div class="letter-photo">
-      <img src="{{ route('admin.inspection-letters.photo',$inspectionLetter) }}" alt="Picture of {{ $inspectionLetter->car_name }}">
+    <div>
+      <div class="letter-brand">
+        <img src="{{ asset('images/dcc-logo.png') }}" alt="Dubai Car Clinic logo">
+        <p class="letter-brand-name">Dubai Car Clinic Limited</p>
+      </div>
+      <div class="letter-photo">
+        <img src="{{ route('admin.inspection-letters.photo',$inspectionLetter) }}" alt="Picture of {{ $inspectionLetter->car_name }}">
+      </div>
     </div>
   </div>
 

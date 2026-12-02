@@ -9,7 +9,10 @@
   body { margin: 0; font-family: "DejaVu Sans", sans-serif; color: #171717; font-size: 10pt; line-height: 1.4; }
   table.layout { width: 100%; border-collapse: collapse; }
   table.layout td { vertical-align: top; width: 50%; }
-  .details { font-size: 11pt; line-height: 1.8; padding-top: 50mm; padding-right: 6mm; }
+  .details { font-size: 11pt; line-height: 1.8; padding-top: 58mm; padding-right: 6mm; }
+  .brand { text-align: right; margin-bottom: 5mm; }
+  .brand img { height: 15mm; width: auto; }
+  .brand-name { margin: 1mm 0 0; font-family: "DejaVu Serif", serif; font-style: italic; font-weight: bold; font-size: 20pt; line-height: 1.05; color: #1d4ed8; }
   .details p { margin: 0; }
   .customer-heading { margin-top: 8mm; font-size: 12pt; font-weight: bold; }
   .photo { height: 58mm; border: 1px solid #444; text-align: center; padding: 1mm; }
@@ -42,6 +45,12 @@
       </div>
     </td>
     <td>
+      <div class="brand">
+        @if($logoUrl)
+          <img src="{{ $logoUrl }}" alt="Dubai Car Clinic logo">
+        @endif
+        <p class="brand-name">Dubai Car Clinic Limited</p>
+      </div>
       <div class="photo">
         @if($carPhotoPath)
           <img src="{{ $carPhotoPath }}" alt="Picture of {{ $inspectionLetter->car_name }}">

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -179,8 +180,23 @@ class InspectionReportController extends Controller
     public function show(InspectionReport $inspectionReport)
     {
         $inspectionReport->load(['vehicle', 'customer', 'inspector']);
+        $shareUrl = URL::temporarySignedRoute(
+            'shared.inspection-reports.pdf',
+            now()->addDays(7),
+            ['inspectionReport' => $inspectionReport->id],
+        );
 
-        return view('inspection-reports.show', compact('inspectionReport'));
+        return view('inspection-reports.show', compact('inspectionReport', 'shareUrl'));
+    }
+
+    public function sharedPdf(InspectionReport $inspectionReport, InspectionReportPdf $pdf)
+    {
+        return response($pdf->render($inspectionReport), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$inspectionReport->reference.'.pdf"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
     }
 
     public function sendForm(InspectionReport $inspectionReport)

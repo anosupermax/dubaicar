@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class InspectionLetterTest extends TestCase
@@ -64,12 +65,22 @@ class InspectionLetterTest extends TestCase
             ->assertSee('OFFICIAL ACCOUNT ONLY')
             ->assertSee('Jane Doe')
             ->assertSee(route('admin.inspection-letters.edit', $letter))
+            ->assertSee('Share on WhatsApp')
             ->assertSee(route('admin.inspection-letters.destroy', $letter))
             ->assertSee(route('admin.inspection-letters.photo', $letter));
 
         $this->actingAs($owner)
             ->get(route('admin.inspection-letters.photo', $letter))
             ->assertOk();
+
+        $shareUrl = URL::temporarySignedRoute(
+            'shared.inspection-letters.pdf',
+            now()->addDays(7),
+            ['inspectionLetter' => $letter->id],
+        );
+        $this->get($shareUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_owner_can_send_a_pdf_letter_to_multiple_addresses(): void

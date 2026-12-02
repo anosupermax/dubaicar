@@ -168,6 +168,7 @@
   <a href="{{ route('admin.inspection-reports.index') }}" class="text-sm text-blue-700">← Inspection Reports</a>
   <h1 class="font-black text-xl">{{ $inspectionReport->reference }}</h1>
   <a href="{{ route('admin.inspection-reports.send-form',$inspectionReport) }}" class="btn bg-emerald-600 text-white ml-auto">Send report</a>
+  <a href="https://wa.me/?text={{ rawurlencode('Dubai Car Clinic inspection report '.$inspectionReport->reference.' ('.$inspectionReport->vehicle_make.' '.$inspectionReport->vehicle_model.'). This secure PDF link expires in 7 days: '.$shareUrl) }}" target="_blank" rel="noopener noreferrer" class="btn bg-green-600 text-white">Share on WhatsApp</a>
   <a href="{{ route('admin.inspection-reports.edit',$inspectionReport) }}" class="btn bg-amber-100 text-amber-900 ml-auto">Edit</a>
   <form method="POST" action="{{ route('admin.inspection-reports.destroy',$inspectionReport) }}">@csrf @method('DELETE')<button class="btn bg-red-100 text-red-800">Delete</button></form>
   <button type="button" onclick="window.print()" class="btn bg-blue-600 text-white">Print / Save PDF</button>

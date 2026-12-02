@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -69,8 +70,23 @@ class InspectionLetterController extends Controller
     public function show(InspectionLetter $inspectionLetter)
     {
         $inspectionLetter->load('createdBy');
+        $shareUrl = URL::temporarySignedRoute(
+            'shared.inspection-letters.pdf',
+            now()->addDays(7),
+            ['inspectionLetter' => $inspectionLetter->id],
+        );
 
-        return view('inspection-letters.show', compact('inspectionLetter'));
+        return view('inspection-letters.show', compact('inspectionLetter', 'shareUrl'));
+    }
+
+    public function sharedPdf(InspectionLetter $inspectionLetter, InspectionLetterPdf $pdf)
+    {
+        return response($pdf->render($inspectionLetter), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$inspectionLetter->reference.'.pdf"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
     }
 
     public function edit(InspectionLetter $inspectionLetter)

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class InspectionReportTest extends TestCase
@@ -101,6 +102,7 @@ class InspectionReportTest extends TestCase
             ->assertOk()
             ->assertSee($report->reference)
             ->assertSee(route('admin.inspection-reports.edit', $report))
+            ->assertSee('Share on WhatsApp')
             ->assertSee(route('admin.inspection-reports.destroy', $report))
             ->assertSee('Inspection Summary')
             ->assertSee(route('admin.inspection-reports.cover-photo', $report))
@@ -135,6 +137,22 @@ class InspectionReportTest extends TestCase
         $this->actingAs($owner)
             ->get(route('admin.inspection-reports.key-issue-photo', [$report, 0]))
             ->assertOk();
+
+        $shareUrl = URL::temporarySignedRoute(
+            'shared.inspection-reports.pdf',
+            now()->addDays(7),
+            ['inspectionReport' => $report->id],
+        );
+        $this->get($shareUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $expiredShareUrl = URL::temporarySignedRoute(
+            'shared.inspection-reports.pdf',
+            now()->subMinute(),
+            ['inspectionReport' => $report->id],
+        );
+        $this->get($expiredShareUrl)->assertForbidden();
     }
 
     public function test_owner_can_send_a_pdf_copy_to_multiple_addresses(): void

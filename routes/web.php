@@ -43,6 +43,12 @@ Route::post('/contact', [PublicController::class, 'contactStore'])->name('public
 Route::get('/inspection', [PublicController::class, 'inspection'])->name('public.inspection');
 Route::post('/inspection', [PublicController::class, 'inspectionStore'])->name('public.inspection-store');
 Route::get('/warranty/verify/{number}', [WarrantyController::class, 'verify'])->name('warranty.verify');
+Route::get('/shared/inspection-reports/{inspectionReport}/pdf', [InspectionReportController::class, 'sharedPdf'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('shared.inspection-reports.pdf');
+Route::get('/shared/inspection-letters/{inspectionLetter}/pdf', [InspectionLetterController::class, 'sharedPdf'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('shared.inspection-letters.pdf');
 
 // ---------- Auth ----------
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

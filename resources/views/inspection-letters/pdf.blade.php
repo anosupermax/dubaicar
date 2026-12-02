@@ -9,10 +9,16 @@
   body { margin: 0; font-family: "DejaVu Sans", sans-serif; color: #171717; font-size: 10pt; line-height: 1.4; }
   table.layout { width: 100%; border-collapse: collapse; }
   table.layout td { vertical-align: top; width: 50%; }
-  .details { font-size: 11pt; line-height: 1.8; padding-top: 58mm; padding-right: 6mm; }
-  .brand { text-align: right; margin-bottom: 5mm; }
-  .brand img { height: 15mm; width: auto; }
-  .brand-name { margin: 1mm 0 0; font-family: "DejaVu Serif", serif; font-style: italic; font-weight: bold; font-size: 20pt; line-height: 1.05; color: #1d4ed8; }
+  .details { font-size: 11pt; line-height: 1.8; padding-right: 6mm; }
+  .letter-brand { text-align: center; margin-bottom: 8mm; }
+  .letter-brand img { height: 18mm; width: auto; }
+  .letter-brand-name { position: relative; width: 100%; height: 11mm; margin-top: 2mm; }
+  .brand-layer { position: absolute; top: 0; left: 0; right: 0; font-family: "DejaVu Sans", sans-serif; font-size: 22pt; font-weight: bold; line-height: 1; white-space: nowrap; }
+  .brand-layer-4 { color: #1e3a8a; top: 1.6mm; left: 1.6mm; right: -1.6mm; }
+  .brand-layer-3 { color: #1d4ed8; top: 1.2mm; left: 1.2mm; right: -1.2mm; }
+  .brand-layer-2 { color: #2563eb; top: 0.8mm; left: 0.8mm; right: -0.8mm; }
+  .brand-layer-1 { color: #3b82f6; top: 0.4mm; left: 0.4mm; right: -0.4mm; }
+  .brand-layer-0 { color: #60a5fa; }
   .details p { margin: 0; }
   .customer-heading { margin-top: 8mm; font-size: 12pt; font-weight: bold; }
   .photo { height: 58mm; border: 1px solid #444; text-align: center; padding: 1mm; }
@@ -30,6 +36,7 @@
 </style>
 </head>
 <body>
+@include('inspection-letters.partials.brand', ['logoUrl' => $logoUrl])
 <table class="layout">
   <tr>
     <td>
@@ -45,12 +52,6 @@
       </div>
     </td>
     <td>
-      <div class="brand">
-        @if($logoUrl)
-          <img src="{{ $logoUrl }}" alt="Dubai Car Clinic logo">
-        @endif
-        <p class="brand-name">Dubai Car Clinic Limited</p>
-      </div>
       <div class="photo">
         @if($carPhotoPath)
           <img src="{{ $carPhotoPath }}" alt="Picture of {{ $inspectionLetter->car_name }}">

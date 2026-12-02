@@ -4,12 +4,18 @@
 <style>
 @page { size:A4; margin:0; }
 .letter-sheet { position:relative; width:min(100%,210mm); min-height:297mm; margin:0 auto; padding:14mm 15mm 11mm; background:#fff; color:#171717; }
-.letter-brand { display:flex; flex-direction:column; align-items:flex-end; text-align:right; margin-bottom:5mm; }
-.letter-brand img { height:15mm; width:auto; object-fit:contain; }
-.letter-brand-name { margin-top:1mm; font-family:"Brush Script MT","Segoe Script","DejaVu Serif",cursive; font-size:20pt; font-weight:700; line-height:1.05; color:#1d4ed8; }
+.letter-brand { text-align:center; margin-bottom:8mm; }
+.letter-brand img { height:18mm; width:auto; object-fit:contain; }
+.letter-brand-name { position:relative; width:100%; height:11mm; margin-top:2mm; }
+.brand-layer { position:absolute; top:0; left:0; right:0; font-family:"DejaVu Sans","Arial Black",sans-serif; font-size:22pt; font-weight:700; line-height:1; letter-spacing:.3px; white-space:nowrap; }
+.brand-layer-4 { color:#1e3a8a; top:1.6mm; left:1.6mm; right:-1.6mm; }
+.brand-layer-3 { color:#1d4ed8; top:1.2mm; left:1.2mm; right:-1.2mm; }
+.brand-layer-2 { color:#2563eb; top:.8mm; left:.8mm; right:-.8mm; }
+.brand-layer-1 { color:#3b82f6; top:.4mm; left:.4mm; right:-.4mm; }
+.brand-layer-0 { color:#60a5fa; }
 .letter-photo { width:100%; height:58mm; border:1px solid #444; display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .letter-photo img { width:100%; height:100%; object-fit:contain; }
-.letter-details { padding-top:53mm; }
+.letter-details { padding-top:0; }
 .letter-copy { font-size:10pt; line-height:1.28; }
 @media print {
   body { background:#fff !important; }
@@ -31,6 +37,7 @@
   <button type="button" onclick="window.print()" class="btn bg-blue-600 text-white">Print / Save PDF</button>
 </div>
 <article id="inspection-letter" class="letter-sheet card border border-slate-200 shadow-sm">
+  @include('inspection-letters.partials.brand', ['logoUrl' => asset('images/dcc-logo.png')])
   <div class="grid grid-cols-2 gap-4">
     <div class="letter-details text-[15px] leading-7">
       <p><b>Car Name:</b> {{ $inspectionLetter->car_name }}</p>
@@ -44,14 +51,8 @@
         <p><b>Email:</b> {{ $inspectionLetter->customer_email ?: '—' }}</p>
       </div>
     </div>
-    <div>
-      <div class="letter-brand">
-        <img src="{{ asset('images/dcc-logo.png') }}" alt="Dubai Car Clinic logo">
-        <p class="letter-brand-name">Dubai Car Clinic Limited</p>
-      </div>
-      <div class="letter-photo">
-        <img src="{{ route('admin.inspection-letters.photo',$inspectionLetter) }}" alt="Picture of {{ $inspectionLetter->car_name }}">
-      </div>
+    <div class="letter-photo">
+      <img src="{{ route('admin.inspection-letters.photo',$inspectionLetter) }}" alt="Picture of {{ $inspectionLetter->car_name }}">
     </div>
   </div>
 

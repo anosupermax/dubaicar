@@ -116,6 +116,42 @@ class AdminUserMenuPermissionsTest extends TestCase
             ->assertDontSee('href="' . route('customers.index') . '"', false);
     }
 
+    public function test_owner_can_create_an_admin_with_a_username_and_sign_in_by_username_or_email(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        $this->actingAs($owner)
+            ->get(route('admin.user-create'))
+            ->assertOk()
+            ->assertSee('Username (optional)');
+
+        $this->actingAs($owner)
+            ->post(route('admin.user-store'), [
+                'name' => 'New Administrator',
+                'username' => 'new-admin',
+                'email' => 'new-admin@example.com',
+                'password' => 'password123',
+                'role' => 'owner',
+            ])
+            ->assertRedirect(route('admin.users'));
+
+        $newAdmin = User::where('email', 'new-admin@example.com')->firstOrFail();
+        $this->assertSame('new-admin', $newAdmin->username);
+
+        $this->post(route('logout'))->assertRedirect(route('admin.login'));
+        $this->post(route('admin.login.post'), [
+            'username' => 'new-admin',
+            'password' => 'password123',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($newAdmin);
+
+        $this->post(route('logout'))->assertRedirect(route('admin.login'));
+        $this->post(route('admin.login.post'), [
+            'username' => 'new-admin@example.com',
+            'password' => 'password123',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($newAdmin);
+    }
+
     public function test_only_owner_can_delete_staff_and_cannot_delete_their_own_account(): void
     {
         $owner = User::factory()->create(['role' => 'owner']);

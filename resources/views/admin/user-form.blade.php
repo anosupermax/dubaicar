@@ -14,6 +14,7 @@
 <form method="POST" action="{{ $u->exists ? route('admin.user-update',$u) : route('admin.user-store') }}" class="card grid md:grid-cols-2 gap-4">
 @csrf @if($u->exists) @method('PUT') @endif
 <div><label class="lbl">Name *</label><input name="name" value="{{ old('name',$u->name) }}" class="input" required></div>
+<div><label class="lbl">Username (optional)</label><input name="username" value="{{ old('username',$u->username) }}" class="input" autocomplete="username"><p class="text-xs text-slate-500 mt-1">Admins can sign in with this username or their email address.</p></div>
 <div><label class="lbl">Email *</label><input name="email" type="email" value="{{ old('email',$u->email) }}" class="input" {{ $u->exists?'disabled':'' }} required></div>
 <div><label class="lbl">Role *</label><select name="role" class="input" required>@foreach(\App\Models\Role::allRoles() as $k=>$v)<option value="{{ $k }}" {{ $u->role==$k?'selected':'' }}>{{ $v }}</option>@endforeach</select></div>
 <div><label class="lbl">Phone</label><input name="phone" value="{{ old('phone',$u->phone) }}" class="input"></div>

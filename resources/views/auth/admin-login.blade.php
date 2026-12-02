@@ -13,8 +13,8 @@
   <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-3 py-1 mb-5">🔐 Admin Access</span>
   @if($errors->any())<div class="mb-4 bg-red-500/10 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 text-sm">@foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>@endif
   <form method="POST" action="{{ route('admin.login.post') }}">@csrf
-    <label class="text-xs font-bold text-slate-400">Username</label>
-    <input name="username" type="text" value="{{ old('username', 'admin') }}" required autofocus autocomplete="username" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 mt-1 mb-4 text-white focus:border-[#2F5BFF] focus:outline-none">
+    <label class="text-xs font-bold text-slate-400">Email or username</label>
+    <input name="username" type="text" value="{{ old('username') }}" placeholder="Enter your email or username" required autofocus autocomplete="username" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 mt-1 mb-4 text-white focus:border-[#2F5BFF] focus:outline-none">
     <label class="text-xs font-bold text-slate-400">Password</label>
     <input name="password" type="password" required autocomplete="current-password" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 mt-1 mb-4 text-white focus:border-[#2F5BFF] focus:outline-none">
     <label class="text-sm text-slate-300 flex items-center gap-2 mb-5"><input type="checkbox" name="remember"> Remember me</label>

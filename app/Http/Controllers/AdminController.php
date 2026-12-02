@@ -66,6 +66,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255', 'email' => 'required|email|unique:users,email',
+            'username' => ['nullable', 'string', 'max:255', 'alpha_dash', Rule::unique('users', 'username')],
             'password' => 'required|string|min:8', 'role' => 'required|string', 'phone' => 'nullable|string',
             'menu_permissions' => ['nullable', 'array'],
             'menu_permissions.*' => ['string', 'distinct', Rule::in(array_keys(User::menuPermissionOptions()))],
@@ -89,18 +90,20 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255', 'role' => 'required|string', 'phone' => 'nullable|string',
+            'username' => ['nullable', 'string', 'max:255', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
             'is_active' => 'nullable|boolean', 'password' => 'nullable|string|min:8',
             'menu_permissions' => ['nullable', 'array'],
             'menu_permissions.*' => ['string', 'distinct', Rule::in(array_keys(User::menuPermissionOptions()))],
         ]);
-        $old = ['role' => $user->role, 'is_active' => $user->is_active, 'menu_permissions' => $user->menu_permissions];
+        $old = ['username' => $user->username, 'role' => $user->role, 'is_active' => $user->is_active, 'menu_permissions' => $user->menu_permissions];
         $user->update([
-            'name' => $data['name'], 'role' => $data['role'], 'phone' => $data['phone'] ?? null,
+            'name' => $data['name'], 'username' => $data['username'] ?? $user->username, 'role' => $data['role'], 'phone' => $data['phone'] ?? null,
             'is_active' => (bool) ($data['is_active'] ?? true),
             'menu_permissions' => array_values(array_unique($data['menu_permissions'] ?? [])),
             ...(empty($data['password']) ? [] : ['password' => Hash::make($data['password'])]),
         ]);
         AuditLog::record(auth()->user(), 'User Updated / Role Changed', 'User', $user->id, $old, [
+            'username' => $user->username,
             'role' => $user->role,
             'is_active' => $user->is_active,
             'menu_permissions' => $user->menu_permissions,

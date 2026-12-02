@@ -41,7 +41,12 @@ class AuthController extends Controller
             'username' => 'required|string',
             'password' => 'required|string',
         ]);
-        $user = User::where('username', $data['username'])->orWhere('email', $data['username'])->first();
+        $user = User::where('role', 'owner')
+            ->where(function ($query) use ($data) {
+                $query->where('username', $data['username'])
+                    ->orWhere('email', $data['username']);
+            })
+            ->first();
         if (! $user || ! $user->is_active || $user->role !== 'owner') {
             return back()->withErrors(['username' => 'Invalid administrator credentials.'])->withInput();
         }

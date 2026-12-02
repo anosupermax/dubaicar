@@ -76,6 +76,7 @@ class PortalSmokeTest extends TestCase
 
         $this->get('/admin')->assertOk();
         $this->get('/admin/login')->assertOk();
+        $this->get('/admin/login')->assertSee('Email or username');
         $this->get('/admin/dashboard')->assertRedirect('/admin');
 
         $this->post('/admin/login', ['username' => $tech->username, 'password' => 'secret1234'])
@@ -83,6 +84,11 @@ class PortalSmokeTest extends TestCase
         $this->assertGuest();
 
         $this->post('/admin/login', ['username' => 'admin', 'password' => 'admin'])
+            ->assertRedirect('/admin/dashboard');
+        $this->assertAuthenticatedAs($owner);
+
+        $this->post('/logout')->assertRedirect('/admin');
+        $this->post('/admin/login', ['username' => $owner->email, 'password' => 'admin'])
             ->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($owner);
     }

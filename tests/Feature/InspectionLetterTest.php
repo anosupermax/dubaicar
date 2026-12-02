@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\InspectionLetterMail;
 use App\Models\InspectionLetter;
 use App\Models\User;
+use App\Services\InspectionLetterPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -64,6 +67,71 @@ class InspectionLetterTest extends TestCase
         $this->actingAs($owner)
             ->get(route('admin.inspection-letters.photo', $letter))
             ->assertOk();
+    }
+
+    public function test_owner_can_send_a_pdf_letter_to_multiple_addresses(): void
+    {
+        Storage::fake('private');
+        Mail::fake();
+        config([
+            'mail.default' => 'smtp',
+            'mail.from.address' => 'inpection@dubaicarclinic.com',
+        ]);
+        $owner = User::factory()->create(['role' => 'owner']);
+        $this->actingAs($owner)->post(route('admin.inspection-letters.store'), $this->payload())->assertRedirect();
+        $letter = InspectionLetter::firstOrFail();
+
+        $this->actingAs($owner)
+            ->get(route('admin.inspection-letters.show', $letter))
+            ->assertOk()
+            ->assertSee(route('admin.inspection-letters.send-form', $letter));
+
+        $this->actingAs($owner)
+            ->get(route('admin.inspection-letters.send-form', $letter))
+            ->assertOk()
+            ->assertSee('Recipient email addresses')
+            ->assertSee('jane@example.com')
+            ->assertSee('Send PDF letter');
+
+        $this->actingAs($owner)
+            ->post(route('admin.inspection-letters.send', $letter), [
+                'emails' => ['buyer@example.com', 'bank@example.com'],
+            ])
+            ->assertRedirect(route('admin.inspection-letters.show', $letter))
+            ->assertSessionHas('success');
+
+        Mail::assertSentCount(1);
+        $mail = Mail::sent(InspectionLetterMail::class)->first();
+        $this->assertNotNull($mail);
+        $this->assertTrue($mail->inspectionLetter->is($letter));
+        $this->assertTrue($mail->hasTo($owner->email));
+        $this->assertTrue($mail->hasBcc('buyer@example.com'));
+        $this->assertTrue($mail->hasBcc('bank@example.com'));
+        $attachments = $mail->attachments();
+        $this->assertCount(1, $attachments);
+        $this->assertSame($letter->reference.'.pdf', $attachments[0]->as);
+        $this->assertSame('application/pdf', $attachments[0]->mime);
+
+        $pdfBytes = app(InspectionLetterPdf::class)->render($letter);
+        $this->assertStringStartsWith('%PDF-', $pdfBytes);
+    }
+
+    public function test_letter_send_refuses_when_mail_is_only_logged(): void
+    {
+        Storage::fake('private');
+        Mail::fake();
+        config(['mail.default' => 'log']);
+        $owner = User::factory()->create(['role' => 'owner']);
+        $this->actingAs($owner)->post(route('admin.inspection-letters.store'), $this->payload())->assertRedirect();
+        $letter = InspectionLetter::firstOrFail();
+
+        $this->actingAs($owner)
+            ->post(route('admin.inspection-letters.send', $letter), [
+                'emails' => ['buyer@example.com'],
+            ])
+            ->assertSessionHasErrors('emails');
+
+        Mail::assertNothingSent();
     }
 
     public function test_non_owner_cannot_open_inspection_letters(): void

@@ -185,6 +185,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/inspection-letters/{inspectionLetter}/edit', [InspectionLetterController::class, 'edit'])->name('admin.inspection-letters.edit');
         Route::put('/admin/inspection-letters/{inspectionLetter}', [InspectionLetterController::class, 'update'])->name('admin.inspection-letters.update');
         Route::delete('/admin/inspection-letters/{inspectionLetter}', [InspectionLetterController::class, 'destroy'])->name('admin.inspection-letters.destroy');
+        Route::get('/admin/inspection-letters/{inspectionLetter}/send', [InspectionLetterController::class, 'sendForm'])->name('admin.inspection-letters.send-form');
+        Route::post('/admin/inspection-letters/{inspectionLetter}/send', [InspectionLetterController::class, 'send'])->name('admin.inspection-letters.send');
         Route::get('/admin/inspection-letters/{inspectionLetter}', [InspectionLetterController::class, 'show'])->name('admin.inspection-letters.show');
         Route::get('/admin/inspection-letters/{inspectionLetter}/photo', [InspectionLetterController::class, 'photo'])->name('admin.inspection-letters.photo');
         Route::get('/admin/inspection-reports', [InspectionReportController::class, 'index'])->name('admin.inspection-reports.index');

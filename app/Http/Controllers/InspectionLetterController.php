@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\InspectionLetterMail;
 use App\Models\AuditLog;
 use App\Models\InspectionLetter;
+use App\Services\InspectionLetterPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class InspectionLetterController extends Controller
 {
@@ -129,11 +133,66 @@ class InspectionLetterController extends Controller
             ->with('success', 'Inspection letter '.$inspectionLetter->reference.' deleted.');
     }
 
+    public function sendForm(InspectionLetter $inspectionLetter)
+    {
+        return view('inspection-letters.send', compact('inspectionLetter'));
+    }
+
+    public function send(Request $request, InspectionLetter $inspectionLetter, InspectionLetterPdf $pdf)
+    {
+        $data = $request->validate([
+            'emails' => 'required|array|min:1|max:100',
+            'emails.*' => 'required|email:rfc|max:254|distinct:ignore_case',
+        ]);
+
+        if (! $this->mailDeliveryConfigured()) {
+            return back()->withInput()->withErrors([
+                'emails' => 'Email delivery is not configured. Set a real MAIL_MAILER and MAIL_FROM_ADDRESS in the application environment, then try again.',
+            ]);
+        }
+
+        $pdfBytes = $pdf->render($inspectionLetter);
+        $emails = array_values(array_map('trim', $data['emails']));
+
+        try {
+            Mail::to($request->user()->email)
+                ->bcc($emails)
+                ->send(new InspectionLetterMail($inspectionLetter, $pdfBytes));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return back()->withInput()->withErrors([
+                'emails' => 'The email transport could not deliver the letter. Check the mail settings and try again.',
+            ]);
+        }
+
+        AuditLog::record($request->user(), 'Inspection Letter Sent', 'InspectionLetter', $inspectionLetter->id, null, [
+            'recipient_count' => count($emails),
+            'reference' => $inspectionLetter->reference,
+        ]);
+
+        return redirect()->route('admin.inspection-letters.show', $inspectionLetter)
+            ->with('success', 'PDF letter sent to '.count($emails).' recipient(s). A copy was sent to your admin email.');
+    }
+
     public function photo(InspectionLetter $inspectionLetter)
     {
         $path = $inspectionLetter->car_photo_path;
         abort_unless($path && Storage::disk('private')->exists($path), 404);
 
         return Storage::disk('private')->response($path);
+    }
+
+    private function mailDeliveryConfigured(): bool
+    {
+        $mailer = config('mail.default');
+        $mailerConfig = config("mail.mailers.{$mailer}", []);
+
+        return ! in_array($mailer, ['log', 'array'], true)
+            && config('mail.from.address') !== 'hello@example.com'
+            && ! (
+                ($mailerConfig['transport'] ?? null) === 'failover'
+                && in_array('log', $mailerConfig['mailers'] ?? [], true)
+            );
     }
 }

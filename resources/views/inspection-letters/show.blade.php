@@ -22,7 +22,8 @@
 <div class="no-print flex items-center gap-3 mb-4 flex-wrap">
   <a href="{{ route('admin.inspection-letters.index') }}" class="text-sm text-blue-700">← Inspection Letters</a>
   <h1 class="font-black text-xl">{{ $inspectionLetter->reference }}</h1>
-  <a href="{{ route('admin.inspection-letters.edit',$inspectionLetter) }}" class="btn bg-amber-100 text-amber-900 ml-auto">Edit</a>
+  <a href="{{ route('admin.inspection-letters.send-form',$inspectionLetter) }}" class="btn bg-emerald-600 text-white ml-auto">Send letter</a>
+  <a href="{{ route('admin.inspection-letters.edit',$inspectionLetter) }}" class="btn bg-amber-100 text-amber-900">Edit</a>
   <form method="POST" action="{{ route('admin.inspection-letters.destroy',$inspectionLetter) }}">@csrf @method('DELETE')<button class="btn bg-red-100 text-red-800">Delete</button></form>
   <button type="button" onclick="window.print()" class="btn bg-blue-600 text-white">Print / Save PDF</button>
 </div>

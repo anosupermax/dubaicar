@@ -2,6 +2,14 @@
 @section('title','Car Sales — Dubai Car Clinic Ltd')
 @section('content')
 <section class="max-w-7xl mx-auto px-4 pb-16">
+  <form method="GET" action="{{ route('public.cars') }}" role="search" class="mb-6 flex flex-col sm:flex-row gap-3">
+    <label for="car-search" class="sr-only">Search available cars</label>
+    <input id="car-search" type="search" name="q" value="{{ $search }}" placeholder="Search by make, model, year, color or keyword" class="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-white placeholder:text-slate-400 focus:border-sky-400 focus:outline-none">
+    <button type="submit" class="btn-royal !py-3 !px-6">Search cars</button>
+    @if($search !== '')
+      <a href="{{ route('public.cars') }}" class="btn-royal !py-3 !px-6 text-center">Clear</a>
+    @endif
+  </form>
   <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
     @forelse($cars as $c)
     <a href="{{ route('public.car-show',$c) }}" class="card-dark overflow-hidden img-zoom group">

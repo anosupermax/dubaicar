@@ -18,6 +18,7 @@
     </div>
     <div class="flex flex-wrap gap-3 mt-6">
       <a href="{{ route('public.contact') }}" class="btn-royal">Enquire About This Car →</a>
+      <a href="{{ route('public.car-loan', ['car' => 1]) }}#apply" class="btn-royal">Car Financing →</a>
       <a href="{{ route('public.cars') }}" class="btn-ghost">← All cars</a>
     </div>
   </div>

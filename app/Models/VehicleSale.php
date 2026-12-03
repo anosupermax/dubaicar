@@ -9,6 +9,7 @@ class VehicleSale extends Model
     protected $fillable = [
         'stock_number', 'make', 'model', 'year', 'vin', 'plate_number', 'color',
         'mileage', 'description', 'image_path', 'price_kobo', 'deposit_kobo', 'balance_kobo',
+        'owner_full_name', 'owner_phone', 'owner_address',
         'buyer_customer_id', 'buyer_name', 'buyer_phone', 'sale_price_kobo',
         'payment_status', 'sale_status', 'sale_date', 'sales_officer_id', 'documents',
     ];

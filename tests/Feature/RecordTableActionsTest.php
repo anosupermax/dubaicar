@@ -333,6 +333,43 @@ class RecordTableActionsTest extends TestCase
         $this->assertDatabaseHas('vehicle_sales', ['id' => $soldVehicle->id]);
     }
 
+    public function test_owner_can_save_car_owner_details_with_a_vehicle_listing(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+
+        $this->actingAs($owner)
+            ->get(route('sales.vehicle-create'))
+            ->assertOk()
+            ->assertSee('Car Owner Details (optional)')
+            ->assertSee('name="owner_full_name"', false)
+            ->assertSee('name="owner_phone"', false)
+            ->assertSee('name="owner_address"', false);
+
+        $this->actingAs($owner)
+            ->post(route('sales.vehicle-store'), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'owner_full_name' => 'Cyril Iyalagha',
+                'owner_phone' => '08012345678',
+                'owner_address' => 'Abuja, Nigeria',
+            ])
+            ->assertRedirect(route('sales.vehicles'));
+
+        $vehicle = VehicleSale::where('make', 'Toyota')->firstOrFail();
+        $this->assertSame('Cyril Iyalagha', $vehicle->owner_full_name);
+        $this->assertSame('08012345678', $vehicle->owner_phone);
+        $this->assertSame('Abuja, Nigeria', $vehicle->owner_address);
+
+        $this->actingAs($owner)
+            ->get(route('sales.vehicle-show', $vehicle))
+            ->assertOk()
+            ->assertSee('Car Owner Details')
+            ->assertSee('Cyril Iyalagha')
+            ->assertSee('08012345678')
+            ->assertSee('Abuja, Nigeria');
+    }
+
     public function test_pending_purchase_and_swap_records_have_safe_table_actions(): void
     {
         $owner = User::factory()->create(['role' => 'owner']);

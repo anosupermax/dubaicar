@@ -39,6 +39,8 @@ class SaleController extends Controller
             'make' => 'required|string|max:100', 'model' => 'required|string|max:100', 'year' => 'nullable|integer|min:1990|max:2027',
             'vin' => 'nullable|string|max:50', 'plate_number' => 'nullable|string|max:30', 'color' => 'nullable|string|max:50',
             'mileage' => 'nullable|string|max:50', 'description' => 'nullable|string', 'price' => 'required|numeric|min:0',
+            'owner_full_name' => 'nullable|string|max:255', 'owner_phone' => 'nullable|string|max:30',
+            'owner_address' => 'nullable|string|max:1000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
         $imagePath = $request->hasFile('photo') ? $request->file('photo')->store('listings', 'public') : null;
@@ -63,6 +65,8 @@ class SaleController extends Controller
             'make' => 'required|string|max:100', 'model' => 'required|string|max:100', 'year' => 'nullable|integer|min:1990|max:2027',
             'vin' => 'nullable|string|max:50', 'plate_number' => 'nullable|string|max:30', 'color' => 'nullable|string|max:50',
             'mileage' => 'nullable|string|max:50', 'description' => 'nullable|string', 'price' => 'required|numeric|min:0',
+            'owner_full_name' => 'nullable|string|max:255', 'owner_phone' => 'nullable|string|max:30',
+            'owner_address' => 'nullable|string|max:1000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
         $old = $vehicle->toArray();

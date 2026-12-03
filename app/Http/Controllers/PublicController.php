@@ -103,8 +103,29 @@ class PublicController extends Controller
 
     public function cars(Request $request)
     {
-        $cars = VehicleSale::where('sale_status', 'Available')->latest()->paginate(9);
-        return view('public.cars', compact('cars'));
+        $data = $request->validate([
+            'q' => 'nullable|string|max:100',
+        ]);
+        $search = trim($data['q'] ?? '');
+        $cars = VehicleSale::where('sale_status', 'Available')
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%'.$search.'%';
+                $query->where(function ($query) use ($term) {
+                    $query->where('make', 'like', $term)
+                        ->orWhere('model', 'like', $term)
+                        ->orWhere('year', 'like', $term)
+                        ->orWhere('color', 'like', $term)
+                        ->orWhere('mileage', 'like', $term)
+                        ->orWhere('stock_number', 'like', $term)
+                        ->orWhere('plate_number', 'like', $term)
+                        ->orWhere('description', 'like', $term);
+                });
+            })
+            ->latest()
+            ->paginate(9)
+            ->withQueryString();
+
+        return view('public.cars', compact('cars', 'search'));
     }
 
     public function carShow(VehicleSale $car)

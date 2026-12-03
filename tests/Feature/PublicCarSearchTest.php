@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\VehicleSale;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PublicCarSearchTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_visitors_can_search_available_cars_by_make_or_model(): void
+    {
+        $camry = VehicleSale::create([
+            'stock_number' => 'DCC-STK-CAMRY-01',
+            'make' => 'Toyota',
+            'model' => 'Camry',
+            'year' => 2022,
+            'price_kobo' => 25000000,
+            'sale_status' => 'Available',
+        ]);
+        VehicleSale::create([
+            'stock_number' => 'DCC-STK-ACCORD-01',
+            'make' => 'Honda',
+            'model' => 'Accord',
+            'year' => 2021,
+            'price_kobo' => 22000000,
+            'sale_status' => 'Available',
+        ]);
+        VehicleSale::create([
+            'stock_number' => 'DCC-STK-CAMRY-02',
+            'make' => 'Toyota',
+            'model' => 'Camry',
+            'year' => 2020,
+            'price_kobo' => 18000000,
+            'sale_status' => 'Sold',
+        ]);
+
+        $this->get(route('public.cars', ['q' => 'camry']))
+            ->assertOk()
+            ->assertSee('Search available cars')
+            ->assertSee('value="camry"', false)
+            ->assertSee(route('public.car-show', $camry), false)
+            ->assertSee('Clear')
+            ->assertDontSee('DCC-STK-ACCORD-01')
+            ->assertDontSee('DCC-STK-CAMRY-02');
+    }
+
+    public function test_car_details_page_links_to_the_selected_financing_application(): void
+    {
+        $car = VehicleSale::create([
+            'stock_number' => 'DCC-STK-DETAIL-01',
+            'make' => 'Toyota',
+            'model' => 'Camry',
+            'year' => 2022,
+            'price_kobo' => 25000000,
+            'sale_status' => 'Available',
+        ]);
+
+        $this->get(route('public.car-show', $car))
+            ->assertOk()
+            ->assertSee('Car Financing')
+            ->assertSee(route('public.car-loan', ['car' => 1]).'#apply', false);
+    }
+}

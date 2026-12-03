@@ -4,6 +4,12 @@
 <h1 class="text-xl font-black mb-1">{{ $vehicle->make }} {{ $vehicle->model }} — ₦{{ number_format($vehicle->price_kobo/100,2) }}</h1>
 <p class="text-sm text-slate-500 mb-4">{{ $vehicle->stock_number }} • Status: <b>{{ $vehicle->sale_status }}</b> • Payment: {{ $vehicle->payment_status }}</p>
 <img src="{{ $vehicle->display_image }}" alt="{{ $vehicle->make }} {{ $vehicle->model }}" class="rounded-2xl w-full h-72 object-cover mb-4 border">
+@if($vehicle->owner_full_name || $vehicle->owner_phone || $vehicle->owner_address)
+<div class="card mb-4"><h2 class="font-bold mb-2">Car Owner Details</h2>
+<p><b>Full name:</b> {{ $vehicle->owner_full_name ?: '—' }}</p>
+<p><b>Phone:</b> {{ $vehicle->owner_phone ?: '—' }}</p>
+<p><b>Address:</b> {{ $vehicle->owner_address ?: '—' }}</p></div>
+@endif
 @if($vehicle->sale_status !== 'Sold')
 <div class="card"><p class="font-bold mb-2">Record Sale</p>
 <form method="POST" action="{{ route('sales.sell',$vehicle) }}" class="grid md:grid-cols-2 gap-2">@csrf

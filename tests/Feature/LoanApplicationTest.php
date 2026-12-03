@@ -57,6 +57,7 @@ class LoanApplicationTest extends TestCase
             ->assertOk()
             ->assertSee('PAY 40% AND DRIVE YOUR CAR NOW')
             ->assertSee('Cars available for financing')
+            ->assertDontSee('OFFICIAL MASTER LIST OF CARS WE SELL')
             ->assertDontSee('Start your financing profile.');
     }
 

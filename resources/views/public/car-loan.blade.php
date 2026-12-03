@@ -172,33 +172,6 @@
   </div>
 </section>
 
-<section class="max-w-7xl mx-auto px-4 pb-14 md:pb-20">
-  <div class="card-dark p-6 md:p-8">
-    <p class="text-sky2 font-bold tracking-[.25em] text-xs">OFFICIAL MASTER LIST OF CARS WE SELL (2010 TO 2027)</p>
-    <h2 class="font-display font-black text-2xl md:text-3xl mt-2">Pick your ride from our lot.</h2>
-    <p class="text-sm text-slate-400 mt-2">All our cars are Foreign Used, Direct Tokunbo &amp; Brand New — all with Original Customs Duty, Untampered Engine &amp; Gear, and Financing Option Available.</p>
-    <div class="mt-5 space-y-3 text-sm">
-      @foreach([
-        ['TOYOTA','Corolla, Camry, Highlander, Venza, RAV4, Sienna, Avalon, 4Runner, Land Cruiser/Prado, Hilux, Tacoma/Tundra (2010–2027)'],
-        ['LEXUS','RX, ES, IS, GS, GX, LX, NX, UX, TX (2010–2027)'],
-        ['MERCEDES-BENZ','GLK, GLC, ML/GLE, GL/GLS, C300, E350, S550, G-Wagon'],
-        ['HONDA','Accord, Civic, CR-V, Pilot, Odyssey'],
-        ['HYUNDAI / KIA','Sonata, Elantra, Santa Fe, Tucson, Optima/K5, Sorento, Sportage'],
-        ['NISSAN / INFINITI / ACURA','Altima, Maxima, Pathfinder, Murano, Rogue, Patrol, QX60, QX80, MDX, RDX'],
-        ['AMERICAN','Ford Edge, Explorer, F-150, Chevrolet Equinox, Tahoe, Jeep Wrangler, Grand Cherokee, Dodge Charger, Challenger, Chrysler 300'],
-        ['GERMAN & LUXURY','BMW X3, X5, X6, X7, Audi Q5, Q7, Range Rover Sport, Evoque, Vogue, Defender, Porsche Cayenne'],
-        ['TRUCKS, BUSES & COMMERCIAL','Toyota Hiace, Coaster, Nissan Urvan, Mercedes Sprinter, All Tippers, Trailer Head, Flatbed, Tanker, Lowbed'],
-      ] as $b)
-      <div class="flex flex-col sm:flex-row gap-1 sm:gap-3"><p class="font-bold text-white w-52 shrink-0">{{ $b[0] }}</p><p class="text-slate-400">{{ $b[1] }}</p></div>
-      @endforeach
-    </div>
-    <div class="mt-6 flex flex-wrap gap-3 no-print">
-      <a href="{{ route('public.cars') }}" class="btn-royal !py-2.5 !px-5 text-sm">Browse Cars →</a>
-      <a href="{{ route('public.inspection') }}" class="btn-ghost !py-2.5 !px-5 text-sm">Book Inspection</a>
-    </div>
-  </div>
-</section>
-
 @if($selectedCar)
 <section id="apply" class="max-w-5xl mx-auto px-4 pb-16 md:pb-20">
   <div class="card-dark p-6 md:p-9">

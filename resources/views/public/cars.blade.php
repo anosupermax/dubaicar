@@ -1,29 +1,6 @@
 @extends('layouts.public')
 @section('title','Car Sales — Dubai Car Clinic Ltd')
 @section('content')
-<section class="max-w-7xl mx-auto px-4 pt-14 pb-8">
-  <p class="text-sky2 font-bold tracking-[.25em] text-xs">SHOWROOM</p>
-  <h1 class="font-display font-black text-4xl md:text-5xl mt-2">Car Sales</h1>
-  <p class="text-slate-400 mt-2">Every listing is inspected, verified and workshop-certified before it reaches this page.</p>
-
-  <div class="card-dark p-6 md:p-8 mt-8 max-w-4xl">
-    <p class="text-sky2 font-bold tracking-[.25em] text-xs">DUBAI CAR CLINIC LIMITED — CAR SALES PROFILE</p>
-    <p class="text-slate-300 mt-3">Welcome to Dubai Car Clinic Limited, your trusted destination for quality foreign-used and Nigerian-used cars.</p>
-    <p class="text-slate-300 mt-2">We specialize in giving out good quality cars at discounted prices. Our goal is simple: to help every customer drive their dream car without breaking the bank.</p>
-    <h2 class="font-display font-bold text-xl mt-6">Why Buy From Us?</h2>
-    <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-300">
-      <li><span class="font-bold text-white">Quality Guaranteed</span> — Every car is thoroughly inspected and tested before sale.</li>
-      <li><span class="font-bold text-white">Discounted Prices</span> — Best market deals on all our vehicles.</li>
-      <li><span class="font-bold text-white">Wide Selection</span> — Toyota, Lexus, Mercedes-Benz, Honda, Range Rover and more.</li>
-      <li><span class="font-bold text-white">Nationwide Delivery</span> — We deliver to all states in Nigeria.</li>
-      <li><span class="font-bold text-white">Trusted &amp; Reliable</span> — We value honesty and customer satisfaction.</li>
-    </ul>
-    <p class="text-slate-300 mt-6">Whether you are looking for a clean Family car, a Luxury SUV, or a strong business vehicle, Dubai Car Clinic Ltd has the perfect car for you.</p>
-    <p class="font-bold text-white mt-5">Contact Us Today For Your Next Car.</p>
-    <p class="text-slate-400 mt-1">Your satisfaction is our priority. Drive with confidence, drive with Dubai Car Clinic Ltd.</p>
-    <a href="{{ route('public.contact') }}" class="btn-royal !py-2.5 !px-5 text-sm mt-5">Contact Us →</a>
-  </div>
-</section>
 <section class="max-w-7xl mx-auto px-4 pb-16">
   <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
     @forelse($cars as $c)

@@ -32,8 +32,8 @@ class AuthController extends Controller
 
     public function showAdminLogin()
     {
-        if (auth()->check() && auth()->user()->role === 'owner') {
-            return redirect()->route('admin.dashboard');
+        if (auth()->check()) {
+            return redirect()->route(auth()->user()->role === 'owner' ? 'admin.dashboard' : 'dashboard');
         }
         return view('auth.admin-login');
     }
@@ -44,23 +44,20 @@ class AuthController extends Controller
             'username' => 'required|string',
             'password' => 'required|string',
         ]);
-        $user = User::where('role', 'owner')
-            ->where(function ($query) use ($data) {
-                $query->where('username', $data['username'])
-                    ->orWhere('email', $data['username']);
-            })
+        $user = User::where('email', $data['username'])
+            ->orWhere('username', $data['username'])
             ->first();
-        if (! $user || ! $user->is_active || $user->role !== 'owner') {
-            return back()->withErrors(['username' => 'Invalid administrator credentials.'])->withInput();
+        if (! $user || ! $user->is_active) {
+            return back()->withErrors(['username' => 'Invalid email/username or password.'])->withInput();
         }
         $credentials = $user->username === $data['username']
             ? ['username' => $data['username'], 'password' => $data['password']]
             : ['email' => $user->email, 'password' => $data['password']];
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            return back()->withErrors(['username' => 'The username or password you entered is incorrect.'])->withInput();
+            return back()->withErrors(['username' => 'Invalid email/username or password.'])->withInput();
         }
         $request->session()->regenerate();
-        return redirect()->intended(route('admin.dashboard'));
+        return redirect()->route($user->role === 'owner' ? 'admin.dashboard' : 'dashboard');
     }
 
     public function logout(Request $request)

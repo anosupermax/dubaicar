@@ -82,7 +82,7 @@ class PortalSmokeTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_admin_login_is_separate_and_owner_only(): void
+    public function test_admin_login_redirects_owners_and_staff_to_their_appropriate_dashboard(): void
     {
         $owner = User::factory()->create(['role' => 'owner', 'username' => 'admin', 'password' => bcrypt('admin')]);
         $tech = User::factory()->create(['role' => 'technician', 'username' => 'techadmin', 'password' => bcrypt('secret1234')]);
@@ -93,8 +93,11 @@ class PortalSmokeTest extends TestCase
         $this->get('/admin/dashboard')->assertRedirect('/admin');
 
         $this->post('/admin/login', ['username' => $tech->username, 'password' => 'secret1234'])
-            ->assertSessionHasErrors('username');
-        $this->assertGuest();
+            ->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($tech);
+
+        $this->get('/admin/dashboard')->assertForbidden();
+        $this->post('/logout')->assertRedirect('/login');
 
         $this->post('/admin/login', ['username' => 'admin', 'password' => 'admin'])
             ->assertRedirect('/admin/dashboard');

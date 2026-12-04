@@ -65,8 +65,21 @@ class PortalSmokeTest extends TestCase
 
     public function test_login_flow(): void
     {
-        $user = User::factory()->create(['role' => 'owner', 'password' => bcrypt('secret1234')]);
-        $this->post('/login', ['email' => $user->email, 'password' => 'secret1234'])->assertRedirect('/dashboard');
+        $user = User::factory()->create([
+            'role' => 'owner',
+            'username' => 'login-admin',
+            'password' => bcrypt('secret1234'),
+        ]);
+        $this->get('/login')->assertOk()->assertSee('Email or username');
+
+        $this->post('/login', ['identifier' => $user->email, 'password' => 'secret1234'])
+            ->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+
+        $this->post('/logout')->assertRedirect('/admin');
+        $this->post('/login', ['identifier' => $user->username, 'password' => 'secret1234'])
+            ->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_admin_login_is_separate_and_owner_only(): void

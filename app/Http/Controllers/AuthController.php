@@ -13,15 +13,18 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $data = $request->validate([
-            'email' => 'required|email',
+            'identifier' => 'required|string',
             'password' => 'required|string',
         ]);
-        $user = User::where('email', $data['email'])->first();
+        $user = User::where('email', $data['identifier'])
+            ->orWhere('username', $data['identifier'])
+            ->first();
         if (! $user || ! $user->is_active) {
-            return back()->withErrors(['email' => 'Account not found or deactivated. Contact the Owner.'])->withInput();
+            return back()->withErrors(['identifier' => 'Account not found or deactivated. Contact the Owner.'])->withInput();
         }
-        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password']], $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'The email or password you entered is incorrect.'])->withInput();
+        $loginField = $user->username === $data['identifier'] ? 'username' : 'email';
+        if (! Auth::attempt([$loginField => $data['identifier'], 'password' => $data['password']], $request->boolean('remember'))) {
+            return back()->withErrors(['identifier' => 'The email/username or password you entered is incorrect.'])->withInput();
         }
         $request->session()->regenerate();
         return redirect()->intended(route('dashboard'));

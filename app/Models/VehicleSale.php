@@ -8,13 +8,13 @@ class VehicleSale extends Model
 {
     protected $fillable = [
         'stock_number', 'make', 'model', 'year', 'vin', 'plate_number', 'color',
-        'mileage', 'description', 'image_path', 'price_kobo', 'deposit_kobo', 'balance_kobo',
+        'mileage', 'description', 'image_path', 'image_paths', 'price_kobo', 'deposit_kobo', 'balance_kobo',
         'owner_full_name', 'owner_phone', 'owner_address',
         'buyer_customer_id', 'buyer_name', 'buyer_phone', 'sale_price_kobo',
         'payment_status', 'sale_status', 'sale_date', 'sales_officer_id', 'documents',
     ];
 
-    protected $casts = ['sale_date' => 'date', 'documents' => 'array'];
+    protected $casts = ['sale_date' => 'date', 'documents' => 'array', 'image_paths' => 'array'];
 
     public function buyer() { return $this->belongsTo(Customer::class, 'buyer_customer_id'); }
     public function payments() { return $this->hasMany(Payment::class); }
@@ -29,5 +29,31 @@ class VehicleSale extends Model
         }
         $pool = ['images/car-bmw.jpg', 'images/car-red.jpg', 'images/car-porsche.jpg', 'images/car-mustang.jpg', 'images/car-audi.jpg', 'images/car-white.jpg'];
         return asset($pool[((int) $this->id) % count($pool)]);
+    }
+
+    public function getStoredImagePathsAttribute(): array
+    {
+        $paths = $this->image_paths ?? [];
+        if ($paths === [] && $this->image_path) {
+            $paths = [$this->image_path];
+        }
+
+        return collect($paths)
+            ->filter(fn ($path) => is_string($path) && $path !== '')
+            ->map(fn (string $path) => str_starts_with($path, 'storage/') ? substr($path, 8) : $path)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function getDisplayImagesAttribute(): array
+    {
+        $images = collect($this->stored_image_paths)
+            ->map(fn (string $path) => str_starts_with($path, 'http://') || str_starts_with($path, 'https://')
+                ? $path
+                : asset('storage/'.$path))
+            ->all();
+
+        return $images !== [] ? $images : [$this->display_image];
     }
 }

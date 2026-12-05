@@ -2,8 +2,10 @@
 @section('title', $car->make.' '.$car->model.' — Dubai Car Clinic Ltd')
 @section('content')
 <section class="max-w-6xl mx-auto px-4 py-12 grid lg:grid-cols-2 gap-8">
-  <div class="rounded-3xl overflow-hidden border border-[#2F5BFF]/25">
-    <img src="{{ $car->display_image }}" alt="{{ $car->make }} {{ $car->model }}" class="w-full h-[320px] md:h-[440px] object-cover">
+  <div class="grid grid-cols-2 gap-3 content-start">
+    @foreach($car->display_images as $image)
+    <img src="{{ $image }}" alt="{{ $car->make }} {{ $car->model }} photo {{ $loop->iteration }}" class="{{ $loop->first ? 'col-span-2 h-[320px] md:h-[440px]' : 'h-36 md:h-48' }} w-full rounded-3xl border border-[#2F5BFF]/25 object-cover">
+    @endforeach
   </div>
   <div>
     <p class="text-sky2 font-bold tracking-[.25em] text-xs">{{ $car->stock_number }} • {{ $car->sale_status }}</p>

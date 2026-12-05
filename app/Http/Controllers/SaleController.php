@@ -10,6 +10,9 @@ use App\Models\VehicleSwap;
 use App\Services\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SaleController extends Controller
 {
@@ -41,12 +44,15 @@ class SaleController extends Controller
             'mileage' => 'nullable|string|max:50', 'description' => 'nullable|string', 'price' => 'required|numeric|min:0',
             'owner_full_name' => 'nullable|string|max:255', 'owner_phone' => 'nullable|string|max:30',
             'owner_address' => 'nullable|string|max:1000',
-            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'photos' => 'nullable|array|max:20',
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
-        $imagePath = $request->hasFile('photo') ? $request->file('photo')->store('listings', 'public') : null;
+        $imagePaths = $this->storeListingPhotos($data['photos'] ?? []);
+        unset($data['photos']);
         $sale = VehicleSale::create([
-            ...collect($data)->except(['price', 'photo'])->toArray(),
-            'image_path' => $imagePath ? 'storage/' . $imagePath : null,
+            ...collect($data)->except('price')->toArray(),
+            'image_path' => $this->publicImagePath($imagePaths[0] ?? null),
+            'image_paths' => $imagePaths,
             'stock_number' => 'DCC-STK-' . date('Y') . '-' . str_pad((string) (VehicleSale::count() + 1), 5, '0', STR_PAD_LEFT),
             'price_kobo' => Money::toKobo($data['price']), 'balance_kobo' => Money::toKobo($data['price']),
             'sale_status' => 'Available', 'payment_status' => 'Unpaid',
@@ -61,27 +67,40 @@ class SaleController extends Controller
             return back()->withErrors(['vehicle' => 'Only available listings without payment history can be edited.']);
         }
 
+        $currentImagePaths = $vehicle->stored_image_paths;
         $data = $request->validate([
             'make' => 'required|string|max:100', 'model' => 'required|string|max:100', 'year' => 'nullable|integer|min:1990|max:2027',
             'vin' => 'nullable|string|max:50', 'plate_number' => 'nullable|string|max:30', 'color' => 'nullable|string|max:50',
             'mileage' => 'nullable|string|max:50', 'description' => 'nullable|string', 'price' => 'required|numeric|min:0',
             'owner_full_name' => 'nullable|string|max:255', 'owner_phone' => 'nullable|string|max:30',
             'owner_address' => 'nullable|string|max:1000',
-            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'existing_images' => 'nullable|array|max:20',
+            'existing_images.*' => ['required', 'string', 'distinct', Rule::in($currentImagePaths)],
+            'photos' => 'nullable|array|max:20',
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+        $existingImages = array_values($data['existing_images'] ?? []);
+        $newPhotos = $data['photos'] ?? [];
+        if (count($existingImages) + count($newPhotos) > 20) {
+            throw ValidationException::withMessages([
+                'photos' => 'A vehicle listing can contain no more than 20 images.',
+            ]);
+        }
         $old = $vehicle->toArray();
         $priceKobo = Money::toKobo($data['price']);
         if ($priceKobo < $vehicle->deposit_kobo) {
             return back()->withErrors(['price' => 'The listing price cannot be lower than the recorded deposit.'])->withInput();
         }
-        $updates = collect($data)->except(['price', 'photo'])->toArray();
+        $newImagePaths = $this->storeListingPhotos($newPhotos);
+        $imagePaths = array_values(array_unique([...$existingImages, ...$newImagePaths]));
+        $updates = collect($data)->except(['price', 'photos', 'existing_images'])->toArray();
         $updates['price_kobo'] = $priceKobo;
         $updates['balance_kobo'] = $updates['price_kobo'] - $vehicle->deposit_kobo;
-        if ($request->hasFile('photo')) {
-            $updates['image_path'] = 'storage/' . $request->file('photo')->store('listings', 'public');
-        }
+        $updates['image_paths'] = $imagePaths;
+        $updates['image_path'] = $this->publicImagePath($imagePaths[0] ?? null);
         $vehicle->update($updates);
         AuditLog::record(auth()->user(), 'Sale Vehicle Edited', 'VehicleSale', $vehicle->id, $old, $vehicle->fresh()->toArray());
+        $this->deleteListingPhotos(array_diff($currentImagePaths, $imagePaths));
 
         return redirect()->route('sales.vehicle-show', $vehicle)->with('success', 'Vehicle listing updated.');
     }
@@ -93,12 +112,51 @@ class SaleController extends Controller
         }
 
         $old = $vehicle->toArray();
+        $imagePaths = $vehicle->stored_image_paths;
         DB::transaction(function () use ($vehicle, $old): void {
             AuditLog::record(auth()->user(), 'Sale Vehicle Deleted', 'VehicleSale', $vehicle->id, $old, null);
             $vehicle->delete();
         });
+        $this->deleteListingPhotos($imagePaths);
 
         return redirect()->route('sales.vehicles')->with('success', 'Vehicle listing deleted.');
+    }
+
+    private function storeListingPhotos(array $photos): array
+    {
+        $paths = [];
+        foreach ($photos as $photo) {
+            $path = $photo->store('listings', 'public');
+            if (! $path) {
+                $this->deleteListingPhotos($paths);
+                abort(500, 'One or more vehicle photos could not be saved.');
+            }
+            $paths[] = $path;
+        }
+
+        return $paths;
+    }
+
+    private function publicImagePath(?string $path): ?string
+    {
+        if (! $path || str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, 'storage/')) {
+            return $path;
+        }
+
+        return 'storage/'.$path;
+    }
+
+    private function deleteListingPhotos(array $paths): void
+    {
+        $paths = array_values(array_filter($paths, fn ($path) => is_string($path)
+            && $path !== ''
+            && ! str_starts_with($path, 'http://')
+            && ! str_starts_with($path, 'https://')
+            && Storage::disk('public')->exists(str_starts_with($path, 'storage/') ? substr($path, 8) : $path)));
+
+        if ($paths !== [] && ! Storage::disk('public')->delete($paths)) {
+            abort(500, 'One or more vehicle photos could not be deleted.');
+        }
     }
 
     public function vehicleShow(VehicleSale $vehicle)

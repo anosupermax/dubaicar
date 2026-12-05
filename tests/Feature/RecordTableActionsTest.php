@@ -21,6 +21,8 @@ use App\Models\VehicleSale;
 use App\Models\VehicleSwap;
 use App\Models\Warranty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RecordTableActionsTest extends TestCase
@@ -368,6 +370,82 @@ class RecordTableActionsTest extends TestCase
             ->assertSee('Cyril Iyalagha')
             ->assertSee('08012345678')
             ->assertSee('Abuja, Nigeria');
+    }
+
+    public function test_vehicle_listing_photos_can_be_added_removed_and_kept_while_editing(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['role' => 'owner']);
+
+        $this->actingAs($owner)
+            ->post(route('sales.vehicle-store'), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'photos' => [
+                    UploadedFile::fake()->image('front.jpg'),
+                    UploadedFile::fake()->image('interior.jpg'),
+                ],
+            ])
+            ->assertRedirect(route('sales.vehicles'));
+
+        $vehicle = VehicleSale::where('make', 'Toyota')->firstOrFail();
+        $originalPaths = $vehicle->stored_image_paths;
+        $this->assertCount(2, $originalPaths);
+        $this->assertSame('storage/'.$originalPaths[0], $vehicle->image_path);
+        Storage::disk('public')->assertExists($originalPaths[0]);
+        Storage::disk('public')->assertExists($originalPaths[1]);
+
+        $this->actingAs($owner)
+            ->get(route('sales.vehicle-edit', $vehicle))
+            ->assertOk()
+            ->assertSee('multiple', false)
+            ->assertSee('data-photo-dropzone', false)
+            ->assertSee('data-remove-existing-photo', false);
+
+        $this->get(route('public.car-show', $vehicle))
+            ->assertOk()
+            ->assertSee(asset('storage/'.$originalPaths[0]), false)
+            ->assertSee(asset('storage/'.$originalPaths[1]), false);
+
+        $this->actingAs($owner)
+            ->put(route('sales.vehicle-update', $vehicle), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'existing_images' => [$originalPaths[1]],
+                'photos' => [UploadedFile::fake()->image('rear.jpg')],
+            ])
+            ->assertRedirect(route('sales.vehicle-show', $vehicle));
+
+        $vehicle->refresh();
+        $this->assertCount(2, $vehicle->stored_image_paths);
+        $this->assertSame($originalPaths[1], $vehicle->stored_image_paths[0]);
+        $this->assertSame('storage/'.$originalPaths[1], $vehicle->image_path);
+        Storage::disk('public')->assertMissing($originalPaths[0]);
+        Storage::disk('public')->assertExists($originalPaths[1]);
+        Storage::disk('public')->assertExists($vehicle->stored_image_paths[1]);
+    }
+
+    public function test_vehicle_listing_rejects_more_than_twenty_photos(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['role' => 'owner']);
+        $photos = [];
+        for ($index = 1; $index <= 21; $index++) {
+            $photos[] = UploadedFile::fake()->image("vehicle-{$index}.jpg");
+        }
+
+        $this->actingAs($owner)
+            ->post(route('sales.vehicle-store'), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'photos' => $photos,
+            ])
+            ->assertSessionHasErrors('photos');
+
+        $this->assertDatabaseCount('vehicle_sales', 0);
     }
 
     public function test_pending_purchase_and_swap_records_have_safe_table_actions(): void

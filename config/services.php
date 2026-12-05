@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'lumiid' => [
+        'base_url' => env('LUMIID_BASE_URL', 'https://api.lumiid.com/v1'),
+        'app_id' => env('LUMIID_APP_ID'),
+        'secret_key' => env('LUMIID_SECRET_KEY'),
+        'retention_days' => (int) env('LUMIID_KYC_RETENTION_DAYS', 365),
+    ],
+
 ];

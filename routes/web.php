@@ -11,6 +11,7 @@ use App\Http\Controllers\InspectionLetterController;
 use App\Http\Controllers\InspectionReportController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\JobCardController;
+use App\Http\Controllers\KycVerificationController;
 use App\Http\Controllers\LoanApplicationController;
 use App\Http\Controllers\LoanCarController;
 use App\Http\Controllers\PaymentController;
@@ -176,6 +177,9 @@ Route::middleware('auth')->group(function () {
     // Admin / owner
     Route::middleware('role:owner')->group(function () {
         Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
+        Route::get('/admin/kyc', [KycVerificationController::class, 'index'])->name('admin.kyc.index');
+        Route::post('/admin/kyc', [KycVerificationController::class, 'verify'])->name('admin.kyc.verify');
+        Route::get('/admin/kyc/{kycVerification}', [KycVerificationController::class, 'show'])->name('admin.kyc.show');
         Route::get('/admin/car-loans', [LoanCarController::class, 'index'])->name('admin.car-loans.index');
         Route::get('/admin/car-loans/create', [LoanCarController::class, 'create'])->name('admin.car-loans.create');
         Route::post('/admin/car-loans', [LoanCarController::class, 'store'])->name('admin.car-loans.store');

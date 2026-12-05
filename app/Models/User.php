@@ -86,6 +86,7 @@ class User extends Authenticatable
                 ['key' => 'admin_car_loans', 'label' => '🚘 Car Loan', 'route' => 'admin.car-loans.index', 'active' => 'admin.car-loans.*'],
                 ['key' => 'inspection_reports', 'label' => '🧾 Inspection Report', 'route' => 'admin.inspection-reports.index', 'active' => 'admin.inspection-reports.*'],
                 ['key' => 'inspection_letters', 'label' => '✉️ Inspection Letter', 'route' => 'admin.inspection-letters.index', 'active' => 'admin.inspection-letters.*'],
+                ['key' => 'kyc', 'label' => '🪪 KYC', 'route' => 'admin.kyc.index', 'active' => 'admin.kyc.*'],
                 ['key' => 'users', 'label' => '👤 Users', 'route' => 'admin.users'],
                 ['key' => 'audit', 'label' => '📜 Audit Logs', 'route' => 'admin.audit'],
                 ['key' => 'settings', 'label' => '⚙️ Settings', 'route' => 'admin.settings'],

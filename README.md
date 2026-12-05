@@ -76,12 +76,23 @@ already exists elsewhere.
   counts with accountant/owner verification, high-risk flagging, tool register
   with daily checks, suppliers + categories.
 - **Sales**: listings, sell flow, buy offers, swap valuations.
+- **KYC**: owner-only BVN and NIN checks through LumiID; identifiers and
+  complete provider responses (including returned biometric images) are
+  encrypted at rest and pruned after the configured retention period.
 - **Reports**: daily financial, financial (CSV export), workshop, workshop-daily,
   inventory (CSV), sales — with Today/Yesterday/Week/Month/Last-month presets.
 - **Cross-cutting**: 7 roles + gates, global search, notification center
   (queued mail+DB, WhatsApp/SMS provider-ready interfaces), audit logs on all
   sensitive actions, private-disk document storage with auth-gated downloads,
   mobile-first responsive UI, daily `dcc:payment-reminders` schedule.
+
+## LumiID KYC configuration
+
+Set `LUMIID_APP_ID` and `LUMIID_SECRET_KEY` in the server environment before
+running KYC checks. `LUMIID_BASE_URL` defaults to LumiID's production API, and
+`LUMIID_KYC_RETENTION_DAYS` defaults to 365 days. Never commit provider
+credentials. Run the normal database migrations when deploying, and keep
+Laravel's scheduler running every minute so expired KYC records are pruned.
 
 ## Useful commands
 

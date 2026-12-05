@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\KycVerification;
+use App\Models\LoanApplication;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -183,5 +184,173 @@ class KycVerificationTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertDatabaseCount('kyc_verifications', 0);
+    }
+
+    public function test_owner_can_review_a_preliminary_credit_assessment_for_a_matching_application(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        $application = LoanApplication::create([
+            'reference' => 'DCC-LN-SCORE-0001',
+            'applicant_type' => 'Salary Earner',
+            'full_name' => 'Jane Doe',
+            'phone' => '08012345678',
+            'email' => 'jane@example.com',
+            'nin' => '10987654321',
+            'bvn' => '12345678901',
+            'net_monthly_income' => '450000.00',
+            'car_interest' => 'Toyota Camry 2018',
+            'loan_car_price_kobo' => 1200000000,
+            'passport_photo_path' => 'loan-applications/passport.jpg',
+            'id_document_path' => 'loan-applications/id.jpg',
+            'utility_bill_path' => 'loan-applications/utility.pdf',
+            'bank_statement_path' => 'loan-applications/statement.pdf',
+            'pay_slip_path' => 'loan-applications/payslip.pdf',
+        ]);
+        $verification = KycVerification::create([
+            'created_by' => $owner->id,
+            'loan_application_id' => $application->id,
+            'bvn' => '12345678901',
+            'nin' => '10987654321',
+            'bvn_response' => ['body' => []],
+            'nin_response' => ['body' => []],
+            'bvn_verified' => true,
+            'nin_verified' => false,
+            'consented_at' => now(),
+            'checked_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.kyc.index'))
+            ->assertOk()
+            ->assertSee(route('admin.kyc.credit-score', $verification));
+
+        $this->actingAs($owner)
+            ->get(route('admin.kyc.credit-score', $verification))
+            ->assertOk()
+            ->assertSee('Preliminary affordability score')
+            ->assertSee('58')
+            ->assertSee('42.1%')
+            ->assertSee('Manual review required')
+            ->assertSee('Verified')
+            ->assertSee('Not verified')
+            ->assertSee('5 / 5')
+            ->assertSee('does not approve or decline the loan');
+
+        $technician = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($technician)
+            ->get(route('admin.kyc.credit-score', $verification))
+            ->assertForbidden();
+    }
+
+    public function test_verification_from_loan_application_is_linked_and_identifiers_must_match(): void
+    {
+        config([
+            'services.lumiid.app_id' => 'test-app-id',
+            'services.lumiid.secret_key' => 'test-secret-key',
+        ]);
+        Http::fake([
+            'https://api.lumiid.com/v1/ng/bvn-basic/' => Http::response([
+                'success' => true,
+                'summary' => ['verified' => true],
+                'data' => [],
+            ]),
+            'https://api.lumiid.com/v1/ng/nin-basic/' => Http::response([
+                'success' => true,
+                'summary' => ['verified' => true],
+                'data' => [],
+            ]),
+        ]);
+        $owner = User::factory()->create(['role' => 'owner']);
+        $application = LoanApplication::create([
+            'reference' => 'DCC-LN-LINK-0001',
+            'applicant_type' => 'Salary Earner',
+            'full_name' => 'Jane Doe',
+            'phone' => '08012345678',
+            'email' => 'jane@example.com',
+            'nin' => '10987654321',
+            'bvn' => '12345678901',
+            'net_monthly_income' => '450000.00',
+            'car_interest' => 'Toyota Camry 2018',
+            'loan_car_price_kobo' => 1200000000,
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('admin.kyc.verify'), [
+                'loan_application_id' => $application->id,
+                'bvn' => '11111111111',
+                'nin' => '10987654321',
+                'consent' => '1',
+            ])
+            ->assertSessionHasErrors('loan_application_id');
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('kyc_verifications', 0);
+
+        $this->actingAs($owner)
+            ->post(route('admin.kyc.verify'), [
+                'loan_application_id' => $application->id,
+                'bvn' => '12345678901',
+                'nin' => '10987654321',
+                'consent' => '1',
+            ])
+            ->assertRedirect(route('admin.kyc.show', 1));
+
+        $verification = KycVerification::firstOrFail();
+        $this->assertSame($application->id, $verification->loan_application_id);
+        $this->assertSame($application->id, $verification->loanApplication->id);
+        Http::assertSentCount(2);
+    }
+
+    public function test_legacy_kyc_check_matches_only_a_unique_application_with_both_identifiers(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        $application = LoanApplication::create([
+            'reference' => 'DCC-LN-LEGACY-0001',
+            'applicant_type' => 'Business Owner',
+            'full_name' => 'Sam Applicant',
+            'phone' => '08012345678',
+            'email' => 'sam@example.com',
+            'nin' => '10987654321',
+            'bvn' => '12345678901',
+            'net_monthly_income' => '500000.00',
+            'car_interest' => 'Lexus RX',
+            'loan_car_price_kobo' => 1000000000,
+        ]);
+        $verification = KycVerification::create([
+            'created_by' => $owner->id,
+            'bvn' => '12345678901',
+            'nin' => '10987654321',
+            'bvn_response' => ['body' => []],
+            'nin_response' => ['body' => []],
+            'bvn_verified' => true,
+            'nin_verified' => true,
+            'consented_at' => now(),
+            'checked_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.kyc.index'))
+            ->assertOk()
+            ->assertSee(route('admin.kyc.credit-score', $verification));
+
+        LoanApplication::create([
+            'reference' => 'DCC-LN-LEGACY-0002',
+            'applicant_type' => 'Business Owner',
+            'full_name' => 'Duplicate Applicant',
+            'phone' => '08000000000',
+            'email' => 'duplicate@example.com',
+            'nin' => $application->nin,
+            'bvn' => $application->bvn,
+            'net_monthly_income' => '500000.00',
+            'car_interest' => 'Lexus RX',
+            'loan_car_price_kobo' => 1000000000,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.kyc.index'))
+            ->assertOk()
+            ->assertDontSee(route('admin.kyc.credit-score', $verification));
+        $this->actingAs($owner)
+            ->get(route('admin.kyc.credit-score', $verification))
+            ->assertNotFound();
     }
 }

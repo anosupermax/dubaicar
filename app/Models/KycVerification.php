@@ -12,6 +12,7 @@ class KycVerification extends Model
 
     protected $fillable = [
         'created_by',
+        'loan_application_id',
         'bvn',
         'nin',
         'bvn_response',
@@ -36,6 +37,11 @@ class KycVerification extends Model
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function loanApplication()
+    {
+        return $this->belongsTo(LoanApplication::class);
     }
 
     public function prunable(): Builder

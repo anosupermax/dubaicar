@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\KycVerification;
 use App\Models\LoanApplication;
 use App\Services\LumiidClient;
+use App\Services\PreliminaryCreditAssessment;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +26,17 @@ class KycVerificationController extends Controller
 
     private function indexView(LumiidClient $lumiid, ?LoanApplication $loanApplication = null)
     {
-        $verifications = KycVerification::with('createdBy')
+        $verifications = KycVerification::with(['createdBy', 'loanApplication'])
             ->latest('checked_at')
             ->paginate(15);
+        foreach ($verifications as $verification) {
+            if (! $verification->loanApplication) {
+                $match = $this->findMatchingLoanApplication($verification);
+                if ($match) {
+                    $verification->setRelation('loanApplication', $match);
+                }
+            }
+        }
 
         return view('admin.kyc.index', [
             'verifications' => $verifications,
@@ -50,6 +59,7 @@ class KycVerificationController extends Controller
         $validator = Validator::make($request->all(), [
             'bvn' => ['required', 'string', 'regex:/^\d{11}$/'],
             'nin' => ['required', 'string', 'regex:/^\d{11}$/'],
+            'loan_application_id' => ['nullable', 'integer', 'exists:loan_applications,id'],
             'consent' => ['accepted'],
         ], [
             'bvn.regex' => 'Enter an 11-digit BVN.',
@@ -64,12 +74,25 @@ class KycVerificationController extends Controller
         }
 
         $data = $validator->validated();
+        $loanApplication = isset($data['loan_application_id'])
+            ? LoanApplication::findOrFail($data['loan_application_id'])
+            : null;
+        if ($loanApplication && (
+            $loanApplication->bvn !== $data['bvn']
+            || $loanApplication->nin !== $data['nin']
+        )) {
+            return back()
+                ->withErrors(['loan_application_id' => 'The BVN and NIN must match the selected loan application.'])
+                ->withInput($request->except(['bvn', 'nin', 'consent', '_token']));
+        }
+
         $bvnResult = $this->performCheck(fn () => $lumiid->verifyBvn($data['bvn']));
         $ninResult = $this->performCheck(fn () => $lumiid->verifyNin($data['nin']));
 
-        $verification = DB::transaction(function () use ($request, $data, $bvnResult, $ninResult) {
+        $verification = DB::transaction(function () use ($request, $data, $bvnResult, $ninResult, $loanApplication) {
             $verification = KycVerification::create([
                 'created_by' => $request->user()->id,
+                'loan_application_id' => $loanApplication?->id,
                 'bvn' => $data['bvn'],
                 'nin' => $data['nin'],
                 'bvn_response' => $bvnResult,
@@ -110,6 +133,18 @@ class KycVerificationController extends Controller
             'maskedNin' => $this->maskIdentifier($kycVerification->nin),
             'bvnPhotoAvailable' => $this->photoData($kycVerification->bvn_response) !== null,
             'ninPhotoAvailable' => $this->photoData($kycVerification->nin_response) !== null,
+        ]);
+    }
+
+    public function creditScore(KycVerification $kycVerification, PreliminaryCreditAssessment $assessment)
+    {
+        $loanApplication = $this->findMatchingLoanApplication($kycVerification);
+        abort_if(! $loanApplication, 404, 'No unique loan application matches this KYC check.');
+
+        return view('admin.kyc.credit-score', [
+            'verification' => $kycVerification,
+            'application' => $loanApplication,
+            'assessment' => $assessment->calculate($loanApplication),
         ]);
     }
 
@@ -227,6 +262,36 @@ class KycVerificationController extends Controller
         }
 
         return ['bytes' => $bytes, 'mime' => $mime];
+    }
+
+    private function findMatchingLoanApplication(KycVerification $verification): ?LoanApplication
+    {
+        if ($verification->loan_application_id) {
+            return $verification->loanApplication;
+        }
+
+        $matches = LoanApplication::query()
+            ->where('bvn', $verification->bvn)
+            ->where('nin', $verification->nin)
+            ->limit(2)
+            ->get([
+                'id',
+                'reference',
+                'applicant_type',
+                'full_name',
+                'bvn',
+                'nin',
+                'net_monthly_income',
+                'loan_car_price_kobo',
+                'passport_photo_path',
+                'id_document_path',
+                'utility_bill_path',
+                'bank_statement_path',
+                'pay_slip_path',
+                'cac_documents_path',
+            ]);
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     private function maskIdentifier(string $identifier): string

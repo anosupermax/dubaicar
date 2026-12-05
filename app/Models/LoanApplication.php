@@ -29,6 +29,11 @@ class LoanApplication extends Model
         return $this->belongsTo(LoanCar::class);
     }
 
+    public function kycVerifications()
+    {
+        return $this->hasMany(KycVerification::class);
+    }
+
     public static function documentFields(): array
     {
         return [

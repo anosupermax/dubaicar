@@ -79,7 +79,9 @@ already exists elsewhere.
 - **KYC**: owner-only BVN and NIN checks through LumiID, including loading
   identifiers from a loan application for review; identifiers and complete
   provider responses (including returned biometric images) are encrypted at
-  rest and pruned after the configured retention period.
+  rest and pruned after the configured retention period. The loan-linked
+  preliminary affordability score is advisory only and never approves or
+  declines an application.
 - **Reports**: daily financial, financial (CSV export), workshop, workshop-daily,
   inventory (CSV), sales — with Today/Yesterday/Week/Month/Last-month presets.
 - **Cross-cutting**: 7 roles + gates, global search, notification center

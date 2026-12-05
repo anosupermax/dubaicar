@@ -16,6 +16,7 @@
 <form method="POST" action="{{ route('admin.kyc.verify') }}" class="card max-w-3xl space-y-5">
   @csrf
   @if($sourceApplication)
+  <input type="hidden" name="loan_application_id" value="{{ $sourceApplication->id }}">
   <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
     BVN and NIN were loaded from loan application <strong>{{ $sourceApplication->reference }}</strong> for {{ $sourceApplication->full_name }}. Review the identifiers before continuing. The loan application’s general consent does not replace the applicant’s authorization for this identity check.
   </div>
@@ -42,7 +43,7 @@
   <h2 class="font-bold text-lg mb-3">Recent KYC Checks</h2>
   <div class="card overflow-x-auto">
     <table class="tbl w-full">
-      <thead><tr><th>Date</th><th>Checked by</th><th>BVN</th><th>NIN</th><th></th></tr></thead>
+      <thead><tr><th>Date</th><th>Checked by</th><th>BVN</th><th>NIN</th><th>Assessment</th><th></th></tr></thead>
       <tbody>
       @forelse($verifications as $verification)
         <tr>
@@ -50,10 +51,17 @@
           <td>{{ $verification->createdBy?->name ?? 'Deleted user' }}</td>
           <td><span class="badge {{ $verification->bvn_verified ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">{{ $verification->bvn_verified ? 'Verified' : 'Not verified' }}</span></td>
           <td><span class="badge {{ $verification->nin_verified ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">{{ $verification->nin_verified ? 'Verified' : 'Not verified' }}</span></td>
+          <td>
+            @if($verification->loanApplication)
+              <a href="{{ route('admin.kyc.credit-score', $verification) }}" class="btn bg-blue-600 text-white !py-1.5 !px-3 text-xs">Credit score</a>
+            @else
+              <span class="text-xs text-slate-400">No unique application match</span>
+            @endif
+          </td>
           <td><a href="{{ route('admin.kyc.show', $verification) }}" class="font-semibold text-blue-700">View result</a></td>
         </tr>
       @empty
-        <tr><td colspan="5" class="text-center text-slate-500">No KYC checks have been run.</td></tr>
+        <tr><td colspan="6" class="text-center text-slate-500">No KYC checks have been run.</td></tr>
       @endforelse
       </tbody>
     </table>

@@ -301,6 +301,7 @@ class RecordTableActionsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('sales.vehicles'))
             ->assertOk()
+            ->assertSee('Car Sales')
             ->assertSee(route('sales.vehicle-edit', $vehicle), false)
             ->assertSee(route('sales.vehicle-destroy', $vehicle), false);
         $this->actingAs($owner)
@@ -406,7 +407,13 @@ class RecordTableActionsTest extends TestCase
         $this->get(route('public.car-show', $vehicle))
             ->assertOk()
             ->assertSee(asset('storage/'.$originalPaths[0]), false)
-            ->assertSee(asset('storage/'.$originalPaths[1]), false);
+            ->assertSee(asset('storage/'.$originalPaths[1]), false)
+            ->assertSee('data-gallery-next', false)
+            ->assertSee('data-gallery-previous', false)
+            ->assertSee('Photo 1 of 2')
+            ->assertSee('Car Details')
+            ->assertSee('Stock Number')
+            ->assertSee('Plate Number');
 
         $this->actingAs($owner)
             ->put(route('sales.vehicle-update', $vehicle), [

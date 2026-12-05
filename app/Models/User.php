@@ -54,7 +54,7 @@ class User extends Authenticatable
         [
             'label' => 'Sales',
             'items' => [
-                ['key' => 'sales_vehicles', 'label' => '🏷️ Vehicles for Sale', 'route' => 'sales.vehicles', 'active' => 'sales.vehicle-*'],
+                ['key' => 'sales_vehicles', 'label' => '🏷️ Car Sales', 'route' => 'sales.vehicles', 'active' => 'sales.vehicle-*'],
                 ['key' => 'sales_purchases', 'label' => '🤝 Buy Cars', 'route' => 'sales.purchases'],
                 ['key' => 'sales_swaps', 'label' => '🔁 Car Swap', 'route' => 'sales.swaps'],
             ],

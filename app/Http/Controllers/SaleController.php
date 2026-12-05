@@ -58,7 +58,7 @@ class SaleController extends Controller
             'sale_status' => 'Available', 'payment_status' => 'Unpaid',
         ]);
         AuditLog::record(auth()->user(), 'Sale Vehicle Listed', 'VehicleSale', $sale->id, null, $sale->toArray());
-        return redirect()->route('sales.vehicles')->with('success', 'Vehicle listed for sale.');
+        return redirect()->route('sales.vehicles')->with('success', 'Car listed for sale.');
     }
 
     public function vehicleUpdate(Request $request, VehicleSale $vehicle)
@@ -119,7 +119,7 @@ class SaleController extends Controller
         });
         $this->deleteListingPhotos($imagePaths);
 
-        return redirect()->route('sales.vehicles')->with('success', 'Vehicle listing deleted.');
+        return redirect()->route('sales.vehicles')->with('success', 'Car listing deleted.');
     }
 
     private function storeListingPhotos(array $photos): array

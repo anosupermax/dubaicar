@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', $v->exists ? 'Edit Vehicle Listing' : 'List Vehicle')
+@section('title', $v->exists ? 'Edit Car Listing' : 'Add Car')
 @section('content')
-<h1 class="text-xl font-black mb-4">{{ $v->exists ? 'Edit Vehicle Listing' : 'List Vehicle for Sale' }}</h1>
+<h1 class="text-xl font-black mb-4">{{ $v->exists ? 'Edit Car Listing' : 'Add Car for Sale' }}</h1>
 <form method="POST" action="{{ $v->exists ? route('sales.vehicle-update',$v) : route('sales.vehicle-store') }}" enctype="multipart/form-data" class="card grid md:grid-cols-3 gap-4">
 @csrf @if($v->exists) @method('PUT') @endif
 <div><label class="lbl">Make *</label><input name="make" value="{{ old('make',$v->make) }}" class="input" required></div>
@@ -35,7 +35,7 @@
 <div><label class="lbl">Owner Phone Number</label><input name="owner_phone" type="tel" value="{{ old('owner_phone',$v->owner_phone) }}" class="input" autocomplete="tel"></div>
 <div><label class="lbl">Owner Address</label><textarea name="owner_address" class="input" rows="2" autocomplete="street-address">{{ old('owner_address',$v->owner_address) }}</textarea></div>
 <div class="md:col-span-3"><label class="lbl">Description</label><textarea name="description" class="input" rows="3">{{ old('description',$v->description) }}</textarea></div>
-<div class="md:col-span-3 flex gap-2"><button class="btn bg-blue-600 text-white">{{ $v->exists ? 'Save Changes' : 'List Vehicle' }}</button>@if($v->exists)<a href="{{ route('sales.vehicle-show',$v) }}" class="btn bg-slate-100">Cancel</a>@endif</div>
+<div class="md:col-span-3 flex gap-2"><button class="btn bg-blue-600 text-white">{{ $v->exists ? 'Save Changes' : 'Add Car' }}</button>@if($v->exists)<a href="{{ route('sales.vehicle-show',$v) }}" class="btn bg-slate-100">Cancel</a>@endif</div>
 </form>
 @endsection
 @push('scripts')

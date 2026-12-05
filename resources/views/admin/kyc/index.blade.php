@@ -30,9 +30,6 @@
       <input id="nin" name="nin" value="{{ $prefillNin }}" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" class="input" required>
     </div>
   </div>
-  <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-    Checks send these identifiers to LumiID. The complete provider responses are encrypted in the database and retained for {{ $retentionDays }} days, then automatically deleted. Biometric images returned by LumiID are included in the encrypted record.
-  </div>
   <label class="flex items-start gap-3 text-sm text-slate-700">
     <input type="checkbox" name="consent" value="1" class="mt-1" required>
     <span>I confirm that the person has authorized these BVN and NIN checks and that we have a lawful basis to process and retain the results.</span>

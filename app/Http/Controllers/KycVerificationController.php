@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\KycVerification;
+use App\Models\LoanApplication;
 use App\Services\LumiidClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -14,6 +15,16 @@ class KycVerificationController extends Controller
 {
     public function index(LumiidClient $lumiid)
     {
+        return $this->indexView($lumiid);
+    }
+
+    public function fromLoanApplication(LoanApplication $loanApplication, LumiidClient $lumiid)
+    {
+        return $this->indexView($lumiid, $loanApplication);
+    }
+
+    private function indexView(LumiidClient $lumiid, ?LoanApplication $loanApplication = null)
+    {
         $verifications = KycVerification::with('createdBy')
             ->latest('checked_at')
             ->paginate(15);
@@ -22,6 +33,9 @@ class KycVerificationController extends Controller
             'verifications' => $verifications,
             'lumiidConfigured' => $lumiid->isConfigured(),
             'retentionDays' => config('services.lumiid.retention_days', 365),
+            'sourceApplication' => $loanApplication,
+            'prefillBvn' => $loanApplication?->bvn ?? '',
+            'prefillNin' => $loanApplication?->nin ?? '',
         ]);
     }
 

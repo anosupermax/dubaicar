@@ -133,6 +133,9 @@
     <div class="card text-sm">
       <h2 class="font-bold mb-2">Quick Actions</h2>
       <div class="flex flex-col gap-2">
+        @if(auth()->user()?->role === 'owner')
+        <a href="{{ route('admin.kyc.from-loan-application', $application) }}" class="btn bg-blue-600 text-white justify-center">Continue with KYC</a>
+        @endif
         <a href="tel:{{ $application->phone }}" class="btn bg-slate-100 justify-center">📞 Call applicant</a>
         <a href="mailto:{{ $application->email }}" class="btn bg-slate-100 justify-center">✉️ Email applicant</a>
         <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener" class="btn bg-green-600 text-white justify-center">💬 WhatsApp</a>

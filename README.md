@@ -76,9 +76,10 @@ already exists elsewhere.
   counts with accountant/owner verification, high-risk flagging, tool register
   with daily checks, suppliers + categories.
 - **Sales**: listings, sell flow, buy offers, swap valuations.
-- **KYC**: owner-only BVN and NIN checks through LumiID; identifiers and
-  complete provider responses (including returned biometric images) are
-  encrypted at rest and pruned after the configured retention period.
+- **KYC**: owner-only BVN and NIN checks through LumiID, including loading
+  identifiers from a loan application for review; identifiers and complete
+  provider responses (including returned biometric images) are encrypted at
+  rest and pruned after the configured retention period.
 - **Reports**: daily financial, financial (CSV export), workshop, workshop-daily,
   inventory (CSV), sales — with Today/Yesterday/Week/Month/Last-month presets.
 - **Cross-cutting**: 7 roles + gates, global search, notification center

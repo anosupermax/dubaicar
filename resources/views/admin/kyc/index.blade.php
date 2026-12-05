@@ -15,14 +15,19 @@
 @else
 <form method="POST" action="{{ route('admin.kyc.verify') }}" class="card max-w-3xl space-y-5">
   @csrf
+  @if($sourceApplication)
+  <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+    BVN and NIN were loaded from loan application <strong>{{ $sourceApplication->reference }}</strong> for {{ $sourceApplication->full_name }}. Review the identifiers before continuing. The loan application’s general consent does not replace the applicant’s authorization for this identity check.
+  </div>
+  @endif
   <div class="grid md:grid-cols-2 gap-4">
     <div>
       <label for="bvn" class="lbl">BVN (11 digits) *</label>
-      <input id="bvn" name="bvn" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" class="input" required>
+      <input id="bvn" name="bvn" value="{{ $prefillBvn }}" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" class="input" required>
     </div>
     <div>
       <label for="nin" class="lbl">NIN (11 digits) *</label>
-      <input id="nin" name="nin" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" class="input" required>
+      <input id="nin" name="nin" value="{{ $prefillNin }}" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" class="input" required>
     </div>
   </div>
   <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

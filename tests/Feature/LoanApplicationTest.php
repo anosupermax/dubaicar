@@ -7,6 +7,7 @@ use App\Models\LoanCar;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -270,7 +271,22 @@ class LoanApplicationTest extends TestCase
 
         $this->actingAs($owner)->get('/loan-applications/' . $application->id)
             ->assertOk()
-            ->assertSee($application->reference);
+            ->assertSee($application->reference)
+            ->assertSee('Continue with KYC')
+            ->assertSee(route('admin.kyc.from-loan-application', $application));
+
+        config([
+            'services.lumiid.app_id' => 'test-app-id',
+            'services.lumiid.secret_key' => 'test-secret-key',
+        ]);
+        Http::fake();
+        $this->actingAs($owner)
+            ->get(route('admin.kyc.from-loan-application', $application))
+            ->assertOk()
+            ->assertSee('value="09876543210"', false)
+            ->assertSee('value="12345678901"', false)
+            ->assertSee('general consent does not replace the applicant’s authorization');
+        Http::assertNothingSent();
 
         $this->actingAs($owner)->post('/loan-applications/' . $application->id . '/status', [
             'status' => 'KYC In Progress',
@@ -278,6 +294,24 @@ class LoanApplicationTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame('KYC In Progress', $application->fresh()->status);
+    }
+
+    public function test_only_owner_can_load_loan_application_identifiers_into_kyc(): void
+    {
+        $accountant = User::factory()->create(['role' => 'accountant']);
+        $application = LoanApplication::create(array_merge($this->payload(), [
+            'reference' => 'DCC-LN-KYC-0001',
+            'car_interest' => 'Toyota Camry 2018',
+        ]));
+
+        $this->actingAs($accountant)
+            ->get(route('admin.kyc.from-loan-application', $application))
+            ->assertForbidden();
+
+        $this->actingAs($accountant)
+            ->get(route('loan-applications.show', $application))
+            ->assertOk()
+            ->assertDontSee('Continue with KYC');
     }
 
     public function test_technician_cannot_view_loan_applications(): void

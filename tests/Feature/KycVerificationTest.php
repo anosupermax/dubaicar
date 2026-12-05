@@ -15,6 +15,7 @@ class KycVerificationTest extends TestCase
 
     public function test_owner_can_run_and_review_encrypted_bvn_and_nin_checks(): void
     {
+        $photoPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5sAAAAASUVORK5CYII=';
         config([
             'services.lumiid.app_id' => 'test-app-id',
             'services.lumiid.secret_key' => 'test-secret-key',
@@ -30,7 +31,7 @@ class KycVerificationTest extends TestCase
                     'firstname' => 'Ada',
                     'lastname' => 'Okafor',
                     'phone' => '08000000000',
-                    'photo' => 'private-biometric-photo-value',
+                    'photo' => 'data:image/png;base64,'.$photoPng,
                 ],
                 'meta' => ['request_id' => 'req-bvn-test'],
             ]),
@@ -44,7 +45,7 @@ class KycVerificationTest extends TestCase
                     'firstname' => 'Ada',
                     'lastname' => 'Okafor',
                     'birthdate' => '01-01-1990',
-                    'photo' => 'private-nin-photo-value',
+                    'photo' => $photoPng,
                 ],
                 'meta' => ['request_id' => 'req-nin-test'],
             ]),
@@ -71,13 +72,13 @@ class KycVerificationTest extends TestCase
         $this->assertSame('10987654321', $verification->nin);
         $this->assertTrue($verification->bvn_verified);
         $this->assertTrue($verification->nin_verified);
-        $this->assertSame('private-biometric-photo-value', $verification->bvn_response['body']['data']['photo']);
+        $this->assertSame('data:image/png;base64,'.$photoPng, $verification->bvn_response['body']['data']['photo']);
         $this->assertNotNull($verification->consented_at);
 
         $stored = DB::table('kyc_verifications')->where('id', $verification->id)->first();
         $this->assertNotSame('12345678901', $stored->bvn);
         $this->assertNotSame('10987654321', $stored->nin);
-        $this->assertStringNotContainsString('private-biometric-photo-value', $stored->bvn_response);
+        $this->assertStringNotContainsString($photoPng, $stored->bvn_response);
 
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/ng/bvn-basic/')
             && $request->data()['id_number'] === '12345678901'
@@ -96,9 +97,30 @@ class KycVerificationTest extends TestCase
             ->assertSee('req-bvn-test')
             ->assertSee('*******8901')
             ->assertSee('*******4321')
+            ->assertSee(route('admin.kyc.photo', [$verification, 'bvn']))
+            ->assertSee(route('admin.kyc.photo', [$verification, 'nin']))
             ->assertDontSee('12345678901')
             ->assertDontSee('10987654321')
-            ->assertDontSee('private-biometric-photo-value');
+            ->assertDontSee($photoPng);
+
+        $bvnPhotoResponse = $this->actingAs($owner)
+            ->get(route('admin.kyc.photo', [$verification, 'bvn']));
+        $bvnPhotoResponse->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->assertStringContainsString('private', $bvnPhotoResponse->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', $bvnPhotoResponse->headers->get('Cache-Control'));
+        $this->assertSame(base64_decode($photoPng, true), $bvnPhotoResponse->getContent());
+
+        $ninPhotoResponse = $this->actingAs($owner)
+            ->get(route('admin.kyc.photo', [$verification, 'nin']));
+        $ninPhotoResponse->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->assertSame(base64_decode($photoPng, true), $ninPhotoResponse->getContent());
+
+        $staff = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($staff)
+            ->get(route('admin.kyc.photo', [$verification, 'bvn']))
+            ->assertForbidden();
     }
 
     public function test_kyc_is_owner_only_and_requires_config_and_consent_without_flashing_identifiers(): void

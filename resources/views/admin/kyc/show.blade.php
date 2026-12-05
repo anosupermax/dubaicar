@@ -20,8 +20,8 @@
 
 <div class="grid lg:grid-cols-2 gap-5">
   @foreach([
-    ['label' => 'BVN', 'verified' => $verification->bvn_verified, 'message' => $bvnMessage, 'requestId' => $bvnRequestId, 'identity' => $bvnIdentity, 'photo' => data_get($verification->bvn_response, 'body.data.photo')],
-    ['label' => 'NIN', 'verified' => $verification->nin_verified, 'message' => $ninMessage, 'requestId' => $ninRequestId, 'identity' => $ninIdentity, 'photo' => data_get($verification->nin_response, 'body.data.photo')],
+    ['label' => 'BVN', 'type' => 'bvn', 'verified' => $verification->bvn_verified, 'message' => $bvnMessage, 'requestId' => $bvnRequestId, 'identity' => $bvnIdentity, 'photoAvailable' => $bvnPhotoAvailable],
+    ['label' => 'NIN', 'type' => 'nin', 'verified' => $verification->nin_verified, 'message' => $ninMessage, 'requestId' => $ninRequestId, 'identity' => $ninIdentity, 'photoAvailable' => $ninPhotoAvailable],
   ] as $result)
   <section class="card">
     <div class="flex items-center justify-between gap-3">
@@ -42,8 +42,18 @@
         @endforeach
       </dl>
     @endif
-    @if($result['photo'])
-      <p class="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">LumiID returned a biometric image. It is retained only inside the encrypted KYC record and is not displayed on this page.</p>
+    @if($result['photoAvailable'])
+      <div class="mt-5 border-t border-slate-100 pt-4">
+        <h3 class="font-semibold text-sm mb-3">{{ $result['label'] }} identity photo</h3>
+        <img
+          src="{{ route('admin.kyc.photo', [$verification, $result['type']]) }}"
+          alt="{{ $result['label'] }} identity verification photo"
+          class="max-h-80 max-w-full rounded-xl border border-slate-200 object-contain"
+          loading="lazy"
+          referrerpolicy="no-referrer">
+      </div>
+    @else
+      <p class="mt-4 text-xs text-slate-500">No displayable identity photo was returned for this check.</p>
     @endif
   </section>
   @endforeach

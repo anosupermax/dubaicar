@@ -94,6 +94,26 @@ class KycVerificationController extends Controller
             'ninIdentity' => $this->identityFields($kycVerification->nin_response),
             'maskedBvn' => $this->maskIdentifier($kycVerification->bvn),
             'maskedNin' => $this->maskIdentifier($kycVerification->nin),
+            'bvnPhotoAvailable' => $this->photoData($kycVerification->bvn_response) !== null,
+            'ninPhotoAvailable' => $this->photoData($kycVerification->nin_response) !== null,
+        ]);
+    }
+
+    public function photo(KycVerification $kycVerification, string $type)
+    {
+        $result = match ($type) {
+            'bvn' => $this->photoData($kycVerification->bvn_response),
+            'nin' => $this->photoData($kycVerification->nin_response),
+            default => null,
+        };
+
+        abort_if($result === null, 404);
+
+        return response($result['bytes'], 200, [
+            'Content-Type' => $result['mime'],
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
         ]);
     }
 
@@ -152,6 +172,47 @@ class KycVerificationController extends Controller
             'Address' => $address !== '' ? $address : null,
         ])->filter(fn ($value) => is_string($value) || is_numeric($value))
             ->all();
+    }
+
+    private function photoData(array $result): ?array
+    {
+        $photo = data_get($result, 'body.data.photo');
+        if (! is_string($photo) || trim($photo) === '') {
+            return null;
+        }
+
+        $claimedMime = null;
+        if (preg_match('/\Adata:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+\/=\r\n]+)\z/i', trim($photo), $matches)) {
+            $claimedMime = strtolower($matches[1]);
+            $encoded = preg_replace('/\s+/', '', $matches[2]);
+        } else {
+            $encoded = preg_replace('/\s+/', '', trim($photo));
+            if (! is_string($encoded) || ! preg_match('/\A[A-Za-z0-9+\/]*={0,2}\z/', $encoded)) {
+                return null;
+            }
+        }
+
+        if (! is_string($encoded)) {
+            return null;
+        }
+
+        $bytes = base64_decode($encoded, true);
+        if ($bytes === false || $bytes === '' || strlen($bytes) > 8 * 1024 * 1024) {
+            return null;
+        }
+
+        $mime = match (true) {
+            str_starts_with($bytes, "\xFF\xD8\xFF") => 'image/jpeg',
+            str_starts_with($bytes, "\x89PNG\r\n\x1A\n") => 'image/png',
+            substr($bytes, 0, 4) === 'RIFF' && substr($bytes, 8, 4) === 'WEBP' => 'image/webp',
+            default => null,
+        };
+
+        if ($mime === null || ($claimedMime !== null && $claimedMime !== $mime)) {
+            return null;
+        }
+
+        return ['bytes' => $bytes, 'mime' => $mime];
     }
 
     private function maskIdentifier(string $identifier): string

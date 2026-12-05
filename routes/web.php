@@ -180,6 +180,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/kyc', [KycVerificationController::class, 'index'])->name('admin.kyc.index');
         Route::post('/admin/kyc', [KycVerificationController::class, 'verify'])->name('admin.kyc.verify');
         Route::get('/admin/kyc/{kycVerification}', [KycVerificationController::class, 'show'])->name('admin.kyc.show');
+        Route::get('/admin/kyc/{kycVerification}/photo/{type}', [KycVerificationController::class, 'photo'])->where('type', 'bvn|nin')->name('admin.kyc.photo');
         Route::get('/admin/car-loans', [LoanCarController::class, 'index'])->name('admin.car-loans.index');
         Route::get('/admin/car-loans/create', [LoanCarController::class, 'create'])->name('admin.car-loans.create');
         Route::post('/admin/car-loans', [LoanCarController::class, 'store'])->name('admin.car-loans.store');

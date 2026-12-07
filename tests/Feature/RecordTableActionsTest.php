@@ -336,6 +336,39 @@ class RecordTableActionsTest extends TestCase
         $this->assertDatabaseHas('vehicle_sales', ['id' => $soldVehicle->id]);
     }
 
+    public function test_new_car_stock_number_uses_highest_existing_sequence_not_row_count(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        $yearPrefix = 'DCC-STK-'.now()->format('Y').'-';
+
+        foreach ([1, 2, 4] as $sequence) {
+            VehicleSale::create([
+                'stock_number' => $yearPrefix.str_pad((string) $sequence, 5, '0', STR_PAD_LEFT),
+                'make' => 'Toyota',
+                'model' => 'Existing',
+                'price_kobo' => 100000,
+                'balance_kobo' => 100000,
+                'sale_status' => 'Available',
+            ]);
+        }
+
+        $this->actingAs($owner)
+            ->post(route('sales.vehicle-store'), [
+                'make' => 'Mercedes Benz',
+                'model' => 'GLE350',
+                'year' => now()->year,
+                'price' => '95000000',
+            ])
+            ->assertRedirect(route('sales.vehicles'));
+
+        $this->assertDatabaseHas('vehicle_sales', [
+            'stock_number' => $yearPrefix.'00005',
+            'make' => 'Mercedes Benz',
+            'model' => 'GLE350',
+        ]);
+        $this->assertDatabaseCount('vehicle_sales', 4);
+    }
+
     public function test_owner_can_save_car_owner_details_with_a_vehicle_listing(): void
     {
         $owner = User::factory()->create(['role' => 'owner']);

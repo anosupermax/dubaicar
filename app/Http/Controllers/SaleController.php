@@ -8,6 +8,7 @@ use App\Models\VehiclePurchase;
 use App\Models\VehicleSale;
 use App\Models\VehicleSwap;
 use App\Services\Money;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -49,16 +50,60 @@ class SaleController extends Controller
         ]);
         $imagePaths = $this->storeListingPhotos($data['photos'] ?? []);
         unset($data['photos']);
-        $sale = VehicleSale::create([
-            ...collect($data)->except('price')->toArray(),
-            'image_path' => $this->publicImagePath($imagePaths[0] ?? null),
-            'image_paths' => $imagePaths,
-            'stock_number' => 'DCC-STK-' . date('Y') . '-' . str_pad((string) (VehicleSale::count() + 1), 5, '0', STR_PAD_LEFT),
-            'price_kobo' => Money::toKobo($data['price']), 'balance_kobo' => Money::toKobo($data['price']),
-            'sale_status' => 'Available', 'payment_status' => 'Unpaid',
-        ]);
+        try {
+            $sale = $this->createSaleWithUniqueStockNumber([
+                ...collect($data)->except('price')->toArray(),
+                'image_path' => $this->publicImagePath($imagePaths[0] ?? null),
+                'image_paths' => $imagePaths,
+                'price_kobo' => Money::toKobo($data['price']),
+                'balance_kobo' => Money::toKobo($data['price']),
+                'sale_status' => 'Available',
+                'payment_status' => 'Unpaid',
+            ]);
+        } catch (QueryException $exception) {
+            $this->deleteListingPhotos($imagePaths);
+            throw $exception;
+        }
         AuditLog::record(auth()->user(), 'Sale Vehicle Listed', 'VehicleSale', $sale->id, null, $sale->toArray());
         return redirect()->route('sales.vehicles')->with('success', 'Car listed for sale.');
+    }
+
+    private function createSaleWithUniqueStockNumber(array $attributes): VehicleSale
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            try {
+                return VehicleSale::create([
+                    ...$attributes,
+                    'stock_number' => $this->nextStockNumber(),
+                ]);
+            } catch (QueryException $exception) {
+                $message = strtolower($exception->getMessage());
+                $stockNumberCollision = str_contains($message, 'stock_number')
+                    && (str_contains($message, 'unique') || str_contains($message, 'duplicate'));
+
+                if (! $stockNumberCollision || $attempt === 4) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new \RuntimeException('Could not allocate a unique vehicle stock number.');
+    }
+
+    private function nextStockNumber(): string
+    {
+        $prefix = 'DCC-STK-'.now()->format('Y').'-';
+        $lastSequence = VehicleSale::query()
+            ->where('stock_number', 'like', $prefix.'%')
+            ->pluck('stock_number')
+            ->map(function (string $stockNumber) use ($prefix): int {
+                $suffix = substr($stockNumber, strlen($prefix));
+
+                return ctype_digit($suffix) ? (int) $suffix : 0;
+            })
+            ->max() ?? 0;
+
+        return $prefix.str_pad((string) ($lastSequence + 1), 5, '0', STR_PAD_LEFT);
     }
 
     public function vehicleUpdate(Request $request, VehicleSale $vehicle)

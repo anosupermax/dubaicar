@@ -7,7 +7,7 @@
   <img src="{{ asset('images/hero.jpg') }}" alt="Premium car at Dubai Car Clinic" class="absolute inset-0 w-full h-full object-cover">
   <div class="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#05070D]/80 to-transparent"></div>
   <div class="absolute inset-0 bg-gradient-to-t from-[#05070D] via-transparent to-[#05070D]/40"></div>
-  <div class="relative max-w-7xl mx-auto px-4 py-24 w-full">
+  <div class="relative max-w-7xl mx-auto px-4 py-24 w-full home-hero-content">
     <div class="max-w-3xl">
       <p class="inline-flex items-center gap-2 text-xs font-bold tracking-[.25em] text-sky2 border border-[#2F5BFF]/40 bg-[#1E3A8A]/30 rounded-full px-4 py-1.5">● YOUR TRUSTED CAR PLUG IN NIGERIA</p>
       <h1 class="font-display font-black text-4xl md:text-6xl leading-[1.05] mt-5">Drive With Confidence.<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-[#7FA6FF] to-[#2F5BFF]">Buy, Service &amp; Maintain</span> Your Car With Dubai Car Clinic Limited.</h1>

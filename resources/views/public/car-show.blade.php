@@ -6,7 +6,7 @@
   <div data-car-gallery tabindex="0" role="region" aria-label="Car photo gallery" aria-roledescription="carousel" class="relative mx-auto w-full overflow-hidden rounded-3xl border border-[#2F5BFF]/25 bg-black/40 focus:outline-none focus:ring-2 focus:ring-sky-400">
     @foreach($carImages as $image)
     <div data-gallery-slide role="group" aria-roledescription="slide" aria-label="Photo {{ $loop->iteration }} of {{ count($carImages) }}" @if(!$loop->first) hidden aria-hidden="true" @endif>
-      <img src="{{ $image }}" alt="{{ $car->make }} {{ $car->model }} photo {{ $loop->iteration }}" class="w-full h-[320px] md:h-[520px] object-contain">
+      <img src="{{ $image }}" alt="{{ $car->make }} {{ $car->model }} photo {{ $loop->iteration }}" class="block w-full h-auto object-contain" style="max-height: 75vh">
     </div>
     @endforeach
     @if(count($carImages) > 1)

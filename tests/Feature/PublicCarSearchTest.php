@@ -41,6 +41,9 @@ class PublicCarSearchTest extends TestCase
 
         $this->get(route('public.cars', ['q' => 'camry']))
             ->assertOk()
+            ->assertSee('<html lang="en" data-theme="light">', false)
+            ->assertSee('id="theme-toggle"', false)
+            ->assertSee('Switch to dark mode')
             ->assertSee('Search available cars')
             ->assertSee('value="camry"', false)
             ->assertSee(route('public.car-show', $camry), false)
@@ -66,6 +69,7 @@ class PublicCarSearchTest extends TestCase
             ->assertSee('Car Financing')
             ->assertSee(route('public.car-loan', ['car' => 1]).'#apply', false)
             ->assertSeeInOrder([$car->display_images[0], 'Car Details', 'Description', '✓ Inspected', 'Enquire About This Car'], false)
+            ->assertSee('class="block w-full h-auto object-contain" style="max-height: 75vh"', false)
             ->assertSee(route('public.contact', ['car' => $car->id]), false);
     }
 

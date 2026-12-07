@@ -1,10 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>@yield('title','Dubai Car Clinic Ltd — Premium Cars & Auto Care in Abuja')</title>
 <meta name="description" content="Dubai Car Clinic Ltd, Abuja Nigeria — verified cars for sale, professional diagnostics, transparent servicing and Service Now Pay Later financing.">
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+(() => {
+  let theme = 'light';
+  try {
+    theme = localStorage.getItem('dcc-theme') === 'dark' ? 'dark' : 'light';
+  } catch (error) {
+    // Keep the site usable if browser storage is unavailable.
+  }
+  document.documentElement.dataset.theme = theme;
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,21 +28,61 @@ tailwind.config = {
 };
 </script>
 <style>
-  body{background:#05070D;color:#E8EDF7;font-family:'Inter',sans-serif}
+  body{background:#F4F7FB;color:#172033;font-family:'Inter',sans-serif;transition:background-color .2s ease,color .2s ease}
   h1,h2,h3,.font-display{font-family:'Archivo',sans-serif}
-  .glass{background:rgba(5,7,13,.72);backdrop-filter:blur(14px)}
+  .glass{background:rgba(255,255,255,.9);backdrop-filter:blur(14px)}
   .gold-line{background:linear-gradient(90deg,transparent,#2F5BFF,transparent);height:1px}
-  .card-dark{background:linear-gradient(180deg,#0C1430,#070B1C);border:1px solid rgba(47,91,255,.22);border-radius:1.1rem}
+  .card-dark{background:linear-gradient(180deg,#fff,#f8faff);border:1px solid #dce5f1;border-radius:1.1rem;box-shadow:0 10px 28px -24px rgba(15,35,75,.45)}
   .btn-royal{background:#1E3A8A;color:#fff;font-weight:700;border-radius:.8rem;padding:.85rem 1.8rem;display:inline-flex;align-items:center;gap:.5rem;transition:.2s;border:1px solid rgba(127,166,255,.35)}
   .btn-royal:hover{background:#2F5BFF;transform:translateY(-1px);box-shadow:0 12px 30px -8px rgba(47,91,255,.55)}
-  .btn-ghost{border:1px solid rgba(255,255,255,.25);color:#fff;font-weight:600;border-radius:.8rem;padding:.85rem 1.8rem;display:inline-flex;align-items:center;gap:.5rem;transition:.2s}
+  .btn-ghost{border:1px solid #cbd6e5;background:rgba(255,255,255,.82);color:#1e3a8a;font-weight:600;border-radius:.8rem;padding:.85rem 1.8rem;display:inline-flex;align-items:center;gap:.5rem;transition:.2s}
   .btn-ghost:hover{border-color:#2F5BFF;background:rgba(47,91,255,.12)}
-  .navlink{color:#C4CEE6;font-size:.85rem;font-weight:500;transition:.15s}
-  .navlink:hover,.navlink.active{color:#fff}
+  .navlink{color:#475569;font-size:.85rem;font-weight:500;transition:.15s}
+  .navlink:hover,.navlink.active{color:#1e3a8a}
   .img-zoom img{transition:transform .6s ease}
   .img-zoom:hover img{transform:scale(1.06)}
   .marquee{display:flex;gap:3.5rem;white-space:nowrap;animation:scroll 26s linear infinite}
   @keyframes scroll{to{transform:translateX(-50%)}}
+  html[data-theme="light"] main .text-slate-300{color:#475569!important}
+  html[data-theme="light"] main .text-slate-400{color:#64748b!important}
+  html[data-theme="light"] main .text-slate-500{color:#64748b!important}
+  html[data-theme="light"] main .text-sky2{color:#1d4ed8!important}
+  html[data-theme="light"] main .home-hero-content .text-sky2{color:#9cb8ff!important}
+  html[data-theme="light"] main .text-emerald-400{color:#047857!important}
+  html[data-theme="light"] main .text-amber-400{color:#b45309!important}
+  html[data-theme="light"] main .text-white:not(.btn-royal):not(.btn-ghost):not([class~="bg-[#1E3A8A]"]){color:#172033!important}
+  html[data-theme="light"] main [data-car-gallery] .text-white{color:#fff!important}
+  html[data-theme="light"] main [class~="bg-[#070B1C]"],
+  html[data-theme="light"] main [class~="bg-[#05070D]"],
+  html[data-theme="light"] main [class~="bg-[#0A1230]"]{background:#edf3fb!important;border-color:#dce5f1!important}
+  html[data-theme="light"] main [class*="bg-black/30"],
+  html[data-theme="light"] main [class*="bg-black/50"]{background-color:#fff!important}
+  html[data-theme="light"] main [class*="border-white/"]{border-color:#dce5f1!important}
+  html[data-theme="light"] main input:not([type="checkbox"]):not([type="radio"]),
+  html[data-theme="light"] main textarea,
+  html[data-theme="light"] main select{background-color:#fff!important;border-color:#cbd5e1!important;color:#172033!important}
+  html[data-theme="light"] main select{color-scheme:light}
+  html[data-theme="light"] main input::placeholder,
+  html[data-theme="light"] main textarea::placeholder{color:#64748b!important}
+  html[data-theme="light"] main .home-hero-content{color:#fff}
+  html[data-theme="light"] main .home-hero-content .text-slate-300{color:#e2e8f0!important}
+  html[data-theme="light"] main .home-hero-content .text-slate-400{color:#cbd5e1!important}
+  html[data-theme="light"] .image-cta-content{color:#fff}
+  html[data-theme="light"] .image-cta-content .btn-ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.45);color:#fff}
+  html[data-theme="light"] header .glass{background:rgba(255,255,255,.94)}
+  html[data-theme="light"] header [class~="bg-[#0A1230]"]{background:#fff!important}
+  html[data-theme="light"] footer{background:#101827}
+  html[data-theme="dark"] body{background:#05070D;color:#E8EDF7}
+  html[data-theme="dark"] .glass{background:rgba(5,7,13,.72)}
+  html[data-theme="dark"] .card-dark{background:linear-gradient(180deg,#0C1430,#070B1C);border-color:rgba(47,91,255,.22);box-shadow:none}
+  html[data-theme="dark"] .btn-ghost{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
+  html[data-theme="dark"] .navlink{color:#C4CEE6}
+  html[data-theme="dark"] .navlink:hover,html[data-theme="dark"] .navlink.active{color:#fff}
+  .theme-toggle{position:fixed;right:1.25rem;bottom:1.25rem;z-index:100;display:inline-flex;align-items:center;gap:.55rem;padding:.75rem 1rem;border:1px solid rgba(30,58,138,.18);border-radius:9999px;background:#fff;color:#173b83;font:600 .875rem 'Inter',sans-serif;box-shadow:0 10px 30px rgba(15,35,75,.2);transition:transform .2s,box-shadow .2s}
+  .theme-toggle:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(15,35,75,.26)}
+  .theme-toggle:focus-visible{outline:3px solid #2F5BFF;outline-offset:3px}
+  html[data-theme="dark"] .theme-toggle{background:#101a31;color:#f8fafc;border-color:rgba(127,166,255,.35)}
+  @media(max-width:480px){.theme-toggle{right:.75rem;bottom:.75rem;padding:.7rem .85rem;font-size:.8rem}}
 </style>
 </head>
 <body class="antialiased">
@@ -99,7 +150,7 @@ tailwind.config = {
 <section class="relative mt-0">
   <img src="{{ asset('images/road.jpg') }}" alt="Open highway at dusk" class="absolute inset-0 w-full h-full object-cover" loading="lazy">
   <div class="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#05070D]/85 to-[#1E3A8A]/60"></div>
-  <div class="relative max-w-7xl mx-auto px-4 py-16 md:py-20 flex flex-col md:flex-row md:items-center gap-6">
+  <div class="relative max-w-7xl mx-auto px-4 py-16 md:py-20 flex flex-col md:flex-row md:items-center gap-6 image-cta-content">
     <div><p class="text-sky2 font-bold tracking-[.25em] text-xs">READY WHEN YOU ARE</p>
     <h2 class="font-display font-black text-3xl md:text-4xl mt-2">Your car deserves<br>clinic-grade care.</h2></div>
     <div class="md:ml-auto flex flex-wrap gap-3">
@@ -137,5 +188,38 @@ document.addEventListener('click', function (e) {
   </div></div>
 </footer>
 @stack('scripts')
+<button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode">
+  <span id="theme-toggle-icon" aria-hidden="true">☾</span>
+  <span id="theme-toggle-label">Switch to dark mode</span>
+</button>
+<script>
+(() => {
+  const button = document.getElementById('theme-toggle');
+  const label = document.getElementById('theme-toggle-label');
+  const icon = document.getElementById('theme-toggle-icon');
+  if (!button || !label || !icon) return;
+
+  const updateButton = () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    button.setAttribute('aria-pressed', String(isDark));
+    button.setAttribute('aria-label', `Switch to ${isDark ? 'light' : 'dark'} mode`);
+    label.textContent = `Switch to ${isDark ? 'light' : 'dark'} mode`;
+    icon.textContent = isDark ? '☀' : '☾';
+  };
+
+  button.addEventListener('click', () => {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('dcc-theme', theme);
+    } catch (error) {
+      // The selected theme still applies for this page when storage is unavailable.
+    }
+    updateButton();
+  });
+
+  updateButton();
+})();
+</script>
 </body>
 </html>

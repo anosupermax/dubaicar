@@ -44,6 +44,8 @@ class PublicCarSearchTest extends TestCase
             ->assertSee('<html lang="en" data-theme="light">', false)
             ->assertSee('id="theme-toggle"', false)
             ->assertSee('Switch to dark mode')
+            ->assertSee('class="bg-[#1E3A8A] text-white text-[12px] font-semibold tracking-wide"', false)
+            ->assertSee('Service Now, Pay Later — 60% today, 40% over 12 months')
             ->assertSee('Search available cars')
             ->assertSee('value="camry"', false)
             ->assertSee(route('public.car-show', $camry), false)

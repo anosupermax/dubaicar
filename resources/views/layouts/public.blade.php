@@ -70,7 +70,12 @@ tailwind.config = {
   html[data-theme="light"] .image-cta-content{color:#fff}
   html[data-theme="light"] .image-cta-content .btn-ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.45);color:#fff}
   html[data-theme="light"] header .glass{background:rgba(255,255,255,.94)}
+  html[data-theme="light"] header{border-color:#dce5f1}
+  html[data-theme="light"] header .text-sky2{color:#1d4ed8}
   html[data-theme="light"] header [class~="bg-[#0A1230]"]{background:#fff!important}
+  html[data-theme="light"] header #paylater-menu .text-white{color:#172033!important}
+  html[data-theme="light"] header #paylater-menu .text-slate-400{color:#64748b!important}
+  html[data-theme="light"] header #paylater-menu [class*="hover:bg-white/5"]:hover{background:#eff6ff!important}
   html[data-theme="light"] footer{background:#101827}
   html[data-theme="dark"] body{background:#05070D;color:#E8EDF7}
   html[data-theme="dark"] .glass{background:rgba(5,7,13,.72)}
@@ -78,16 +83,16 @@ tailwind.config = {
   html[data-theme="dark"] .btn-ghost{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
   html[data-theme="dark"] .navlink{color:#C4CEE6}
   html[data-theme="dark"] .navlink:hover,html[data-theme="dark"] .navlink.active{color:#fff}
-  .theme-toggle{position:fixed;right:1.25rem;bottom:1.25rem;z-index:100;display:inline-flex;align-items:center;gap:.55rem;padding:.75rem 1rem;border:1px solid rgba(30,58,138,.18);border-radius:9999px;background:#fff;color:#173b83;font:600 .875rem 'Inter',sans-serif;box-shadow:0 10px 30px rgba(15,35,75,.2);transition:transform .2s,box-shadow .2s}
+  .theme-toggle{position:fixed;right:1.25rem;top:7rem;z-index:100;display:inline-flex;align-items:center;gap:.55rem;padding:.75rem 1rem;border:1px solid rgba(30,58,138,.18);border-radius:9999px;background:#fff;color:#173b83;font:600 .875rem 'Inter',sans-serif;box-shadow:0 10px 30px rgba(15,35,75,.2);transition:transform .2s,box-shadow .2s}
   .theme-toggle:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(15,35,75,.26)}
   .theme-toggle:focus-visible{outline:3px solid #2F5BFF;outline-offset:3px}
   html[data-theme="dark"] .theme-toggle{background:#101a31;color:#f8fafc;border-color:rgba(127,166,255,.35)}
-  @media(max-width:480px){.theme-toggle{right:.75rem;bottom:.75rem;padding:.7rem .85rem;font-size:.8rem}}
+  @media(max-width:480px){.theme-toggle{right:.75rem;top:6.75rem;padding:.7rem .85rem;font-size:.8rem}}
 </style>
 </head>
 <body class="antialiased">
 <!-- Top strip -->
-<div class="bg-[#1E3A8A] text-[12px] font-semibold tracking-wide">
+<div class="bg-[#1E3A8A] text-white text-[12px] font-semibold tracking-wide">
   <div class="max-w-7xl mx-auto px-4 py-1.5 flex items-center gap-4 justify-between">
     <p class="truncate">📍 Abuja, Nigeria &nbsp;•&nbsp; Mon–Fri 9:00am – 5:00pm &nbsp;•&nbsp; Sat 10:00am – 3:00pm</p>
     <p class="hidden sm:block">Service Now, Pay Later — 60% today, 40% over 12 months</p>

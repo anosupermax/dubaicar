@@ -7,6 +7,7 @@ use App\Models\LoanCar;
 use App\Models\LoanApplication;
 use App\Models\VehicleSale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -137,6 +138,32 @@ class PublicController extends Controller
     {
         abort_unless($car->sale_status === 'Available', 404);
         return view('public.car-show', compact('car'));
+    }
+
+    public function carPhoto(VehicleSale $car, int $index)
+    {
+        $paths = $car->stored_image_paths;
+        abort_unless(array_key_exists($index, $paths), 404);
+
+        $path = $paths[$index];
+        abort_unless(
+            str_starts_with($path, 'listings/')
+                && ! str_contains($path, '..')
+                && ! str_contains($path, '\\'),
+            404
+        );
+
+        $disk = Storage::disk('public');
+        abort_unless($disk->exists($path), 404);
+
+        $mimeType = $disk->mimeType($path);
+        abort_unless(in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+        return $disk->response($path, basename($path), [
+            'Content-Type' => $mimeType,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 
     public function inspection() { return view('public.inspection'); }

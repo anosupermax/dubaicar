@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/about', [PublicController::class, 'about'])->name('public.about');
 Route::get('/cars', [PublicController::class, 'cars'])->name('public.cars');
+Route::get('/cars/{car}/photos/{index}', [PublicController::class, 'carPhoto'])->whereNumber('index')->name('public.car-photo');
 Route::get('/cars/{car}', [PublicController::class, 'carShow'])->name('public.car-show');
 Route::get('/services', [PublicController::class, 'services'])->name('public.services');
 Route::get('/services/{slug}', [PublicController::class, 'serviceDetail'])->name('public.service');

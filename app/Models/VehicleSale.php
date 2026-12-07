@@ -23,9 +23,20 @@ class VehicleSale extends Model
     public function getDisplayImageAttribute(): string
     {
         if ($this->image_path) {
-            if (str_starts_with($this->image_path, 'http')) return $this->image_path;
-            if (str_starts_with($this->image_path, 'storage/')) return asset($this->image_path);
-            return asset($this->image_path);
+            if (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://')) {
+                return $this->image_path;
+            }
+
+            $path = str_starts_with($this->image_path, 'storage/')
+                ? substr($this->image_path, 8)
+                : $this->image_path;
+            if (str_starts_with($path, 'images/')) {
+                return asset($path);
+            }
+
+            $index = array_search($path, $this->stored_image_paths, true);
+
+            return route('public.car-photo', ['car' => $this->getKey(), 'index' => $index === false ? 0 : $index]);
         }
         $pool = ['images/car-bmw.jpg', 'images/car-red.jpg', 'images/car-porsche.jpg', 'images/car-mustang.jpg', 'images/car-audi.jpg', 'images/car-white.jpg'];
         return asset($pool[((int) $this->id) % count($pool)]);
@@ -54,7 +65,13 @@ class VehicleSale extends Model
                     return $path;
                 }
 
-                return asset(str_starts_with($path, 'images/') ? $path : 'storage/'.$path);
+                if (str_starts_with($path, 'images/')) {
+                    return asset($path);
+                }
+
+                $index = array_search($path, $this->stored_image_paths, true);
+
+                return route('public.car-photo', ['car' => $this->getKey(), 'index' => $index]);
             })
             ->all();
 

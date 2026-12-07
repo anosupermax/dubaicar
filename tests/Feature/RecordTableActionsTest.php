@@ -397,23 +397,35 @@ class RecordTableActionsTest extends TestCase
         Storage::disk('public')->assertExists($originalPaths[0]);
         Storage::disk('public')->assertExists($originalPaths[1]);
 
+        $photoUrl = route('public.car-photo', [$vehicle, 0]);
+        $this->actingAs($owner)
+            ->get(route('sales.vehicles'))
+            ->assertOk()
+            ->assertSee($photoUrl, false);
+
         $this->actingAs($owner)
             ->get(route('sales.vehicle-edit', $vehicle))
             ->assertOk()
             ->assertSee('multiple', false)
             ->assertSee('data-photo-dropzone', false)
-            ->assertSee('data-remove-existing-photo', false);
+            ->assertSee('data-remove-existing-photo', false)
+            ->assertSee($photoUrl, false)
+            ->assertSee(route('public.car-photo', [$vehicle, 1]), false);
 
         $this->get(route('public.car-show', $vehicle))
             ->assertOk()
-            ->assertSee(asset('storage/'.$originalPaths[0]), false)
-            ->assertSee(asset('storage/'.$originalPaths[1]), false)
+            ->assertSee($photoUrl, false)
+            ->assertSee(route('public.car-photo', [$vehicle, 1]), false)
             ->assertSee('data-gallery-next', false)
             ->assertSee('data-gallery-previous', false)
             ->assertSee('Photo 1 of 2')
             ->assertSee('Car Details')
-            ->assertSee('Stock Number')
+            ->assertDontSee('Stock Number')
             ->assertSee('Plate Number');
+
+        $imageResponse = $this->get($photoUrl);
+        $imageResponse->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame("\xFF\xD8\xFF", substr($imageResponse->streamedContent(), 0, 3));
 
         $this->actingAs($owner)
             ->put(route('sales.vehicle-update', $vehicle), [

@@ -150,7 +150,7 @@
       </div>
       <div class="p-5">
         <p class="font-display font-bold text-lg">{{ $c->make }} {{ $c->model }} <span class="text-slate-400 font-medium">({{ $c->year }})</span></p>
-        <p class="text-xs text-slate-400 mt-1">{{ $c->color ?? '—' }} • {{ $c->mileage ?? '—' }} • {{ $c->plate_number ?? $c->stock_number }}</p>
+        <p class="text-xs text-slate-400 mt-1">{{ $c->color ?? '—' }} • {{ $c->mileage ?? '—' }}@if($c->plate_number) • {{ $c->plate_number }}@endif</p>
         <div class="flex items-center justify-between mt-3"><p class="font-display font-black text-xl text-sky2">₦{{ number_format($c->price_kobo/100,2) }}</p><span class="text-sm font-bold group-hover:translate-x-1 transition">View →</span></div>
       </div>
     </a>

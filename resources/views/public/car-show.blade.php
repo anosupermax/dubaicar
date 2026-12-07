@@ -23,14 +23,13 @@
     @endif
   </div>
   <div>
-    <p class="text-sky2 font-bold tracking-[.25em] text-xs">{{ $car->stock_number }} • {{ $car->sale_status }}</p>
+    <p class="text-sky2 font-bold tracking-[.25em] text-xs">{{ $car->sale_status }}</p>
     <h1 class="font-display font-black text-4xl mt-2">{{ $car->make }} {{ $car->model }}</h1>
     <p class="font-display font-black text-3xl text-sky2 mt-4">₦{{ number_format($car->price_kobo/100,2) }}</p>
     <section class="mt-6">
       <h2 class="font-display font-bold text-xl mb-3">Car Details</h2>
       <dl class="grid sm:grid-cols-2 gap-3 text-sm">
         @foreach([
-          ['Stock Number', $car->stock_number],
           ['Make', $car->make],
           ['Model', $car->model],
           ['Year', $car->year],

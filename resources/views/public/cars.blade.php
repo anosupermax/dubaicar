@@ -16,7 +16,6 @@
       <div class="h-56 overflow-hidden relative">
         <img src="{{ $c->display_image }}" alt="{{ $c->make }} {{ $c->model }}" class="w-full h-full object-cover" loading="lazy">
         <span class="absolute top-3 left-3 text-[11px] font-bold bg-[#1E3A8A] px-3 py-1 rounded-full">{{ $c->sale_status }}</span>
-        <span class="absolute bottom-3 right-3 text-[11px] font-bold bg-black/70 px-3 py-1 rounded-full">{{ $c->stock_number }}</span>
       </div>
       <div class="p-5">
         <p class="font-display font-bold text-lg">{{ $c->make }} {{ $c->model }} <span class="text-slate-400 font-medium">({{ $c->year }})</span></p>

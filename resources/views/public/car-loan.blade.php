@@ -270,10 +270,16 @@
 
       <div>
         <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. Employment / Business Details</p>
-        <div class="grid sm:grid-cols-2 gap-3">
-          <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Employer / business name *" required>
-          <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Job title / nature of business">
-          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Net monthly salary (salary earners) / net monthly income (business owners) in ₦ *" required>
+        <p class="text-xs text-slate-400 mb-3">These details change to match your applicant type.</p>
+        <div data-type-section="Salary Earner" @class(['grid sm:grid-cols-2 gap-3', 'hidden' => $selectedType !== 'Salary Earner'])>
+          <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Employer name *" required @disabled($selectedType !== 'Salary Earner')>
+          <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Job title / position" @disabled($selectedType !== 'Salary Earner')>
+          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Net monthly salary in ₦ *" required @disabled($selectedType !== 'Salary Earner')>
+        </div>
+        <div data-type-section="Business Owner" @class(['grid sm:grid-cols-2 gap-3', 'hidden' => $selectedType !== 'Business Owner'])>
+          <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Business name *" required @disabled($selectedType !== 'Business Owner')>
+          <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Nature of business" @disabled($selectedType !== 'Business Owner')>
+          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Net monthly business income in ₦ *" required @disabled($selectedType !== 'Business Owner')>
         </div>
       </div>
 

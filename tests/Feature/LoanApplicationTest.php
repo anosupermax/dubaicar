@@ -217,6 +217,12 @@ class LoanApplicationTest extends TestCase
             ->assertSee('CAC Form 2')
             ->assertSee('CAC Form 7')
             ->assertSee('business statement')
+            ->assertSee('placeholder="Employer name *"', false)
+            ->assertSee('placeholder="Business name *"', false)
+            ->assertSee('placeholder="Net monthly salary in ₦ *"', false)
+            ->assertSee('placeholder="Net monthly business income in ₦ *"', false)
+            ->assertSee('data-type-section="Salary Earner" class="grid sm:grid-cols-2 gap-3"', false)
+            ->assertSee('data-type-section="Business Owner" class="grid sm:grid-cols-2 gap-3 hidden"', false)
             ->assertSee('data-type-section="Salary Earner"', false)
             ->assertSee('data-type-section="Business Owner"', false);
     }

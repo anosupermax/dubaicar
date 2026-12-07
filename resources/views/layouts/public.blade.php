@@ -83,23 +83,27 @@ tailwind.config = {
   html[data-theme="dark"] .btn-ghost{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
   html[data-theme="dark"] .navlink{color:#C4CEE6}
   html[data-theme="dark"] .navlink:hover,html[data-theme="dark"] .navlink.active{color:#fff}
-  .theme-toggle{position:fixed;right:1.25rem;top:7rem;z-index:100;display:inline-flex;align-items:center;gap:.55rem;padding:.75rem 1rem;border:1px solid rgba(30,58,138,.18);border-radius:9999px;background:#fff;color:#173b83;font:600 .875rem 'Inter',sans-serif;box-shadow:0 10px 30px rgba(15,35,75,.2);transition:transform .2s,box-shadow .2s}
-  .theme-toggle:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(15,35,75,.26)}
+  .theme-toggle{position:absolute;right:1rem;top:50%;z-index:60;display:inline-flex;align-items:center;gap:.55rem;padding:.65rem .9rem;border:1px solid rgba(30,58,138,.18);border-radius:9999px;background:#fff;color:#173b83;font:600 .875rem 'Inter',sans-serif;box-shadow:0 10px 30px rgba(15,35,75,.2);transform:translateY(-50%);transition:transform .2s,box-shadow .2s}
+  .theme-toggle:hover{transform:translateY(calc(-50% - 2px));box-shadow:0 14px 34px rgba(15,35,75,.26)}
   .theme-toggle:focus-visible{outline:3px solid #2F5BFF;outline-offset:3px}
   html[data-theme="dark"] .theme-toggle{background:#101a31;color:#f8fafc;border-color:rgba(127,166,255,.35)}
-  @media(max-width:480px){.theme-toggle{right:.75rem;top:6.75rem;padding:.7rem .85rem;font-size:.8rem}}
+  @media(max-width:480px){.theme-toggle{right:.75rem;padding:.6rem .75rem;font-size:.8rem}}
 </style>
 </head>
 <body class="antialiased">
 <!-- Top strip -->
-<div class="bg-[#1E3A8A] text-white text-[12px] font-semibold tracking-wide">
-  <div class="max-w-7xl mx-auto px-4 py-1.5 flex items-center gap-4 justify-between">
+<div class="relative sticky top-0 z-50 bg-[#1E3A8A] text-white text-[12px] font-semibold tracking-wide">
+  <div class="max-w-7xl mx-auto px-4 pr-40 sm:pr-48 py-1.5 min-h-12 flex items-center gap-4 justify-between">
     <p class="truncate">📍 Abuja, Nigeria &nbsp;•&nbsp; Mon–Fri 9:00am – 5:00pm &nbsp;•&nbsp; Sat 10:00am – 3:00pm</p>
-    <p class="hidden sm:block">Service Now, Pay Later — 60% today, 40% over 12 months</p>
+    <p class="hidden lg:block whitespace-nowrap">Service Now, Pay Later — 60% today, 40% over 12 months</p>
   </div>
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode">
+    <span id="theme-toggle-icon" aria-hidden="true">☾</span>
+    <span id="theme-toggle-label">Switch to dark mode</span>
+  </button>
 </div>
 <!-- Nav -->
-<header class="sticky top-0 z-40 glass border-b border-white/10">
+<header class="sticky top-12 z-40 glass border-b border-white/10">
   <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
     <a href="{{ route('home') }}" class="flex items-center gap-3">
       <img src="{{ asset('images/dcc-logo.png') }}" alt="Dubai Car Clinic logo" class="w-16 h-12 object-contain">
@@ -193,10 +197,6 @@ document.addEventListener('click', function (e) {
   </div></div>
 </footer>
 @stack('scripts')
-<button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode">
-  <span id="theme-toggle-icon" aria-hidden="true">☾</span>
-  <span id="theme-toggle-label">Switch to dark mode</span>
-</button>
 <script>
 (() => {
   const button = document.getElementById('theme-toggle');

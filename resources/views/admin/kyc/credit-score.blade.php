@@ -18,7 +18,6 @@
     <p class="text-2xl font-black mt-2">Not enough information</p>
   @endif
   <p class="mt-3 font-bold text-amber-800">Recommendation: Manual review required</p>
-  <p class="mt-2 text-sm text-slate-600">This indicative score is not a credit-bureau score and does not approve or decline the loan. It uses only the applicant’s reported net monthly income and selected vehicle price. Existing debts, expenses, verified income, interest, fees, repayment history, and credit-bureau information are not available in these records.</p>
 </section>
 
 <div class="grid lg:grid-cols-2 gap-5">

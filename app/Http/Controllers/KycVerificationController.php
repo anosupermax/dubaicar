@@ -287,8 +287,14 @@ class KycVerificationController extends Controller
                 'id_document_path',
                 'utility_bill_path',
                 'bank_statement_path',
+                'employment_letter_path',
+                'office_id_card_path',
                 'pay_slip_path',
+                'business_bank_statement_path',
                 'cac_documents_path',
+                'cac_certificate_path',
+                'cac_form2_path',
+                'cac_form7_path',
             ]);
 
         return $matches->count() === 1 ? $matches->first() : null;

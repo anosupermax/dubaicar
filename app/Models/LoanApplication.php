@@ -14,7 +14,9 @@ class LoanApplication extends Model
         'next_of_kin_relationship', 'next_of_kin_address',
         'loan_car_id', 'loan_car_price_kobo',
         'passport_photo_path', 'id_document_path', 'utility_bill_path',
-        'bank_statement_path', 'pay_slip_path', 'cac_documents_path',
+        'bank_statement_path', 'employment_letter_path', 'office_id_card_path',
+        'pay_slip_path', 'business_bank_statement_path',
+        'cac_documents_path', 'cac_certificate_path', 'cac_form2_path', 'cac_form7_path',
         'status', 'admin_notes',
     ];
 
@@ -41,8 +43,14 @@ class LoanApplication extends Model
             'id_document' => 'id_document_path',
             'utility_bill' => 'utility_bill_path',
             'bank_statement' => 'bank_statement_path',
+            'employment_letter' => 'employment_letter_path',
+            'office_id_card' => 'office_id_card_path',
             'pay_slip' => 'pay_slip_path',
+            'business_bank_statement' => 'business_bank_statement_path',
             'cac_documents' => 'cac_documents_path',
+            'cac_certificate' => 'cac_certificate_path',
+            'cac_form2' => 'cac_form2_path',
+            'cac_form7' => 'cac_form7_path',
         ];
     }
 }

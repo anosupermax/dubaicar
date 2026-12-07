@@ -204,6 +204,8 @@ class KycVerificationTest extends TestCase
             'id_document_path' => 'loan-applications/id.jpg',
             'utility_bill_path' => 'loan-applications/utility.pdf',
             'bank_statement_path' => 'loan-applications/statement.pdf',
+            'employment_letter_path' => 'loan-applications/offer-letter.pdf',
+            'office_id_card_path' => 'loan-applications/office-id.jpg',
             'pay_slip_path' => 'loan-applications/payslip.pdf',
         ]);
         $verification = KycVerification::create([
@@ -233,8 +235,8 @@ class KycVerificationTest extends TestCase
             ->assertSee('Manual review required')
             ->assertSee('Verified')
             ->assertSee('Not verified')
-            ->assertSee('5 / 5')
-            ->assertSee('does not approve or decline the loan');
+            ->assertSee('6 / 6')
+            ->assertDontSee('does not approve or decline the loan');
 
         $technician = User::factory()->create(['role' => 'technician']);
         $this->actingAs($technician)

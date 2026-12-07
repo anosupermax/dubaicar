@@ -40,6 +40,32 @@ class LoanApplicationTest extends TestCase
         ];
     }
 
+    private function salaryDocuments(): array
+    {
+        return [
+            'passport_photo' => UploadedFile::fake()->image('photo.jpg'),
+            'id_document' => UploadedFile::fake()->image('nin.jpg'),
+            'utility_bill' => UploadedFile::fake()->create('bill.pdf', 100, 'application/pdf'),
+            'bank_statement' => UploadedFile::fake()->create('statement.pdf', 100, 'application/pdf'),
+            'employment_letter' => UploadedFile::fake()->create('offer-letter.pdf', 100, 'application/pdf'),
+            'office_id_card' => UploadedFile::fake()->image('office-id.jpg'),
+            'pay_slip' => UploadedFile::fake()->create('payslip.pdf', 100, 'application/pdf'),
+        ];
+    }
+
+    private function businessDocuments(): array
+    {
+        return [
+            'id_document' => UploadedFile::fake()->image('nin.jpg'),
+            'utility_bill' => UploadedFile::fake()->create('bill.pdf', 100, 'application/pdf'),
+            'bank_statement' => UploadedFile::fake()->create('personal-statement.pdf', 100, 'application/pdf'),
+            'business_bank_statement' => UploadedFile::fake()->create('business-statement.pdf', 100, 'application/pdf'),
+            'cac_certificate' => UploadedFile::fake()->create('cac-certificate.pdf', 100, 'application/pdf'),
+            'cac_form2' => UploadedFile::fake()->create('cac-form-2.pdf', 100, 'application/pdf'),
+            'cac_form7' => UploadedFile::fake()->create('cac-form-7.pdf', 100, 'application/pdf'),
+        ];
+    }
+
     private function loanCar(array $attributes = []): LoanCar
     {
         return LoanCar::create(array_merge([
@@ -81,16 +107,13 @@ class LoanApplicationTest extends TestCase
         Storage::fake('private');
         $car = $this->loanCar();
 
-        $response = $this->post('/car-loan/apply', array_merge($this->payload(), [
-            'loan_car_id' => $car->id,
-            'passport_photo' => UploadedFile::fake()->image('photo.jpg'),
-            'id_document' => UploadedFile::fake()->image('nin.jpg'),
-            'utility_bill' => UploadedFile::fake()->create('bill.pdf', 100, 'application/pdf'),
-            'bank_statement' => UploadedFile::fake()->create('statement.pdf', 100, 'application/pdf'),
-            'pay_slip' => UploadedFile::fake()->create('payslip.pdf', 100, 'application/pdf'),
-        ]));
+        $response = $this->post('/car-loan/apply', array_merge(
+            $this->payload(),
+            $this->salaryDocuments(),
+            ['loan_car_id' => $car->id]
+        ));
 
-        $response->assertRedirect(route('public.car-loan', ['car' => $car->id]) . '#apply');
+        $response->assertRedirect(route('public.car-loan', ['car' => $car->id]).'#apply');
         $response->assertSessionHas('success');
 
         $application = LoanApplication::firstOrFail();
@@ -101,9 +124,13 @@ class LoanApplicationTest extends TestCase
         $this->assertSame('New', $application->status);
         $this->assertNotNull($application->reference);
         $this->assertNotNull($application->passport_photo_path);
-        $this->assertNotNull($application->bank_statement_path);
-        $this->assertNull($application->cac_documents_path);
-        Storage::disk('private')->assertExists($application->passport_photo_path);
+        $this->assertNotNull($application->employment_letter_path);
+        $this->assertNotNull($application->office_id_card_path);
+        $this->assertNotNull($application->pay_slip_path);
+        $this->assertNull($application->business_bank_statement_path);
+        $this->assertNull($application->cac_certificate_path);
+        Storage::disk('private')->assertExists($application->employment_letter_path);
+        Storage::disk('private')->assertExists($application->office_id_card_path);
         Storage::disk('private')->assertExists($application->bank_statement_path);
     }
 
@@ -111,27 +138,87 @@ class LoanApplicationTest extends TestCase
     {
         $car = $this->loanCar();
         $this->post('/car-loan/apply', array_merge($this->payload(), ['loan_car_id' => $car->id]))
-            ->assertSessionHasErrors(['passport_photo', 'id_document', 'utility_bill', 'bank_statement', 'pay_slip']);
+            ->assertSessionHasErrors([
+                'id_document',
+                'utility_bill',
+                'bank_statement',
+                'employment_letter',
+                'office_id_card',
+                'pay_slip',
+            ]);
 
         $this->assertDatabaseCount('loan_applications', 0);
     }
 
-    public function test_business_owner_must_provide_cac_documents(): void
+    public function test_business_owner_must_provide_cac_and_business_documents(): void
     {
         Storage::fake('private');
         $car = $this->loanCar();
-        $payload = array_merge($this->payload(), [
-            'loan_car_id' => $car->id,
-            'applicant_type' => 'Business Owner',
-            'passport_photo' => UploadedFile::fake()->image('photo.jpg'),
-            'id_document' => UploadedFile::fake()->image('nin.jpg'),
-            'utility_bill' => UploadedFile::fake()->create('bill.pdf', 100, 'application/pdf'),
-            'bank_statement' => UploadedFile::fake()->create('statement.pdf', 100, 'application/pdf'),
-        ]);
+        $documents = $this->businessDocuments();
+        unset($documents['business_bank_statement'], $documents['cac_certificate'], $documents['cac_form2'], $documents['cac_form7']);
 
-        $this->post('/car-loan/apply', $payload)
-            ->assertSessionHasErrors('cac_documents');
+        $response = $this->post('/car-loan/apply', array_merge(
+            $this->payload(),
+            $documents,
+            ['loan_car_id' => $car->id, 'applicant_type' => 'Business Owner']
+        ));
+
+        $response->assertSessionHasErrors([
+            'business_bank_statement',
+            'cac_certificate',
+            'cac_form2',
+            'cac_form7',
+        ]);
+        $response->assertSessionDoesntHaveErrors([
+            'employment_letter',
+            'office_id_card',
+            'pay_slip',
+        ]);
         $this->assertDatabaseCount('loan_applications', 0);
+    }
+
+    public function test_business_owner_can_submit_loan_application(): void
+    {
+        Storage::fake('private');
+        $car = $this->loanCar();
+
+        $response = $this->post('/car-loan/apply', array_merge(
+            $this->payload(),
+            $this->businessDocuments(),
+            ['loan_car_id' => $car->id, 'applicant_type' => 'Business Owner']
+        ));
+
+        $response->assertRedirect(route('public.car-loan', ['car' => $car->id]).'#apply');
+        $response->assertSessionHas('success');
+
+        $application = LoanApplication::firstOrFail();
+        $this->assertSame('Business Owner', $application->applicant_type);
+        $this->assertNotNull($application->business_bank_statement_path);
+        $this->assertNotNull($application->cac_certificate_path);
+        $this->assertNotNull($application->cac_form2_path);
+        $this->assertNotNull($application->cac_form7_path);
+        $this->assertNull($application->employment_letter_path);
+        $this->assertNull($application->pay_slip_path);
+        Storage::disk('private')->assertExists($application->business_bank_statement_path);
+        Storage::disk('private')->assertExists($application->cac_certificate_path);
+    }
+
+    public function test_car_loan_form_shows_both_applicant_sections(): void
+    {
+        $car = $this->loanCar();
+
+        $this->get('/car-loan?car='.$car->id)
+            ->assertOk()
+            ->assertSee('How do you earn?')
+            ->assertSee('Salary Earner')
+            ->assertSee('Business Owner')
+            ->assertSee('Employment / offer letter')
+            ->assertSee('Office ID card')
+            ->assertSee('CAC Form 2')
+            ->assertSee('CAC Form 7')
+            ->assertSee('business statement')
+            ->assertSee('data-type-section="Salary Earner"', false)
+            ->assertSee('data-type-section="Business Owner"', false);
     }
 
     public function test_customer_cannot_apply_for_a_hidden_loan_car(): void
@@ -155,7 +242,7 @@ class LoanApplicationTest extends TestCase
             ->assertSee('Toyota Camry 2018')
             ->assertDontSee('Honda Accord');
 
-        $this->get('/car-loan?car=' . $car->id)
+        $this->get('/car-loan?car='.$car->id)
             ->assertOk()
             ->assertSee('Start your financing profile.')
             ->assertSee('Toyota Camry 2018');
@@ -184,9 +271,9 @@ class LoanApplicationTest extends TestCase
         $this->assertSame(2500000000, $car->price_kobo);
         Storage::disk('public')->assertExists($car->image_path);
         $this->actingAs($owner)->get('/admin/car-loans')->assertSee('Additional Payment');
-        $this->actingAs($owner)->get('/admin/car-loans/' . $car->id . '/edit')->assertOk();
+        $this->actingAs($owner)->get('/admin/car-loans/'.$car->id.'/edit')->assertOk();
 
-        $this->actingAs($owner)->get('/admin/car-loans/' . $car->id . '/additional-payments')
+        $this->actingAs($owner)->get('/admin/car-loans/'.$car->id.'/additional-payments')
             ->assertOk()
             ->assertSee('Annual maintenance cost')
             ->assertSee('Credit life insurance')
@@ -202,22 +289,22 @@ class LoanApplicationTest extends TestCase
             'logbook_transfer' => '0',
             'warranty' => '0',
         ];
-        $this->actingAs($owner)->put('/admin/car-loans/' . $car->id . '/additional-payments', [
+        $this->actingAs($owner)->put('/admin/car-loans/'.$car->id.'/additional-payments', [
             'categories' => $payments,
             'custom_payments' => [
                 ['name' => 'Delivery fee', 'amount' => '50000'],
             ],
-        ])->assertRedirect('/admin/car-loans/' . $car->id . '/additional-payments');
+        ])->assertRedirect('/admin/car-loans/'.$car->id.'/additional-payments');
         $savedPayments = $car->fresh()->additional_payments;
         $this->assertCount(10, $savedPayments);
         $this->assertSame('Delivery fee', $savedPayments[9]['name']);
         $this->assertSame(5000000, $savedPayments[9]['amount_kobo']);
-        $this->actingAs($owner)->get('/car-loan?car=' . $car->id)
+        $this->actingAs($owner)->get('/car-loan?car='.$car->id)
             ->assertOk()
             ->assertDontSee('Annual maintenance cost')
             ->assertDontSee('Delivery fee');
 
-        $this->actingAs($owner)->put('/admin/car-loans/' . $car->id, [
+        $this->actingAs($owner)->put('/admin/car-loans/'.$car->id, [
             'make' => 'Lexus',
             'model' => 'RX 350',
             'year' => 2021,
@@ -226,7 +313,7 @@ class LoanApplicationTest extends TestCase
         ])->assertRedirect('/admin/car-loans');
         $this->assertFalse($car->fresh()->is_active);
 
-        $this->actingAs($owner)->delete('/admin/car-loans/' . $car->id)->assertRedirect('/admin/car-loans');
+        $this->actingAs($owner)->delete('/admin/car-loans/'.$car->id)->assertRedirect('/admin/car-loans');
         $this->assertDatabaseMissing('loan_cars', ['id' => $car->id]);
     }
 
@@ -269,7 +356,7 @@ class LoanApplicationTest extends TestCase
             ->assertOk()
             ->assertSee('Jane Doe');
 
-        $this->actingAs($owner)->get('/loan-applications/' . $application->id)
+        $this->actingAs($owner)->get('/loan-applications/'.$application->id)
             ->assertOk()
             ->assertSee($application->reference)
             ->assertSee('Continue with KYC')
@@ -288,7 +375,7 @@ class LoanApplicationTest extends TestCase
             ->assertSee('general consent does not replace the applicant’s authorization');
         Http::assertNothingSent();
 
-        $this->actingAs($owner)->post('/loan-applications/' . $application->id . '/status', [
+        $this->actingAs($owner)->post('/loan-applications/'.$application->id.'/status', [
             'status' => 'KYC In Progress',
             'admin_notes' => 'Documents received.',
         ])->assertRedirect();

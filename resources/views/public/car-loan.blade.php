@@ -11,6 +11,9 @@
     #apply input, #apply select, #apply textarea { background: #fff !important; color: #000 !important; border-color: #999 !important; }
     #apply .no-print { display: none !important; }
   }
+  .applicant-choice{display:flex;align-items:flex-start;gap:.75rem;border:1px solid rgba(255,255,255,.15);border-radius:.9rem;padding:1rem;cursor:pointer;background:rgba(0,0,0,.3);transition:border-color .15s,background .15s,box-shadow .15s}
+  .applicant-choice:hover{border-color:rgba(47,91,255,.55)}
+  .applicant-choice:has(input:checked){border-color:#2F5BFF;background:rgba(47,91,255,.14);box-shadow:inset 0 0 0 1px #2F5BFF}
 </style>
 
 <section id="loan-cars" class="max-w-7xl mx-auto px-4 py-12 md:py-16">
@@ -123,7 +126,7 @@
     <div class="card-dark p-6">
       <p class="font-display font-black text-xl">A. For Salary Earners</p>
       <ol class="mt-4 space-y-2 text-sm text-slate-300 list-decimal list-inside">
-        @foreach(['Employment / Offer Letter','Office ID Card','Government Issued ID (NIN)','Home Address & Office Address','Email Address & Phone Number','Date of Birth & Marital Status','Net Monthly Salary','Recent Utility Bill of Residence (not more than 3 months old)','BVN','Recent 6 Months Statement of Account till date (soft copy)','Recent 3 Months Pay Slip','Next of Kin Details: Name, Address, Phone Number, Email, Relationship'] as $r)
+        @foreach(['Employment / Offer Letter','Office ID Card','Government Issued ID (NIN)','Home Address','Office Address','Email Address','Phone Number','Date of Birth','Marital Status','Net Monthly Salary','BVN','Recent Utility Bill of Residence (not more than 3 months old)','Recent 6 Months Statement of Account till date (soft copy)','Recent 3 Months Pay Slip','Next of Kin: Name, Address, Phone Number, Email & Relationship'] as $r)
         <li>{{ $r }}</li>
         @endforeach
       </ol>
@@ -131,7 +134,7 @@
     <div class="card-dark p-6">
       <p class="font-display font-black text-xl">B. For Business Owners</p>
       <ol class="mt-4 space-y-2 text-sm text-slate-300 list-decimal list-inside">
-        @foreach(['CAC Documents (Certificate, Form 2 & Form 7)','Recent 6 Months Statement of Account — Personal & Business (soft copy)','Recent Utility Bill of Residence (not more than 3 months old)','Valid Means of Identification (NIN)','BVN','Business Address & Residential Address','Email Address, Phone Number, Date of Birth, Marital Status','Next of Kin Details: Name, Address, Phone Number, Email, Relationship'] as $r)
+        @foreach(['CAC Certificate','CAC Form 2','CAC Form 7','Recent 6 Months Statement of Account — Personal (soft copy)','Recent 6 Months Statement of Account — Business (soft copy)','Recent Utility Bill of Residence (not more than 3 months old)','Valid Means of Identification (NIN)','BVN','Business Address','Residential Address','Email Address','Phone Number','Date of Birth','Marital Status','Next of Kin: Name, Address, Phone Number, Email & Relationship'] as $r)
         <li>{{ $r }}</li>
         @endforeach
       </ol>
@@ -203,8 +206,50 @@
 
     <form method="POST" action="{{ route('public.car-loan-apply') }}" enctype="multipart/form-data" class="mt-6 space-y-6">@csrf
       <input type="hidden" name="loan_car_id" value="{{ $selectedCar->id }}">
+      @php
+        $selectedType = old('applicant_type', 'Salary Earner');
+        $fileTypes = 'image/jpeg,image/png,image/webp,application/pdf';
+        $uploadClass = 'w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#1E3A8A] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white';
+        $commonDocuments = [
+          ['passport_photo', 'Passport photograph', 'Optional · image only, max 5MB', 'image/jpeg,image/png,image/webp', false],
+          ['id_document', 'Government-issued ID / NIN slip *', 'jpg, png or pdf, max 5MB', $fileTypes, true],
+          ['utility_bill', 'Recent utility bill *', 'Not more than 3 months old', $fileTypes, true],
+          ['bank_statement', '6-month statement of account *', 'Recent personal statement till date (soft copy)', $fileTypes, true],
+        ];
+        $salaryDocuments = [
+          ['employment_letter', 'Employment / offer letter *', 'Latest employment or offer letter', $fileTypes, true],
+          ['office_id_card', 'Office ID card *', 'Staff identity card', $fileTypes, true],
+          ['pay_slip', '3-month pay slip *', 'Most recent three months', $fileTypes, true],
+        ];
+        $businessDocuments = [
+          ['cac_certificate', 'CAC certificate *', 'Certificate of incorporation', $fileTypes, true],
+          ['cac_form2', 'CAC Form 2 *', 'Particulars of directors', $fileTypes, true],
+          ['cac_form7', 'CAC Form 7 *', 'Particulars of shares', $fileTypes, true],
+          ['business_bank_statement', '6-month business statement *', 'Business account statement till date (soft copy)', $fileTypes, true],
+        ];
+      @endphp
+
       <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">1. Personal Information</p>
+        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">1. How do you earn?</p>
+        <div class="grid sm:grid-cols-2 gap-3">
+          @foreach([
+            ['Salary Earner', '💼 Salary Earner', 'Employed and paid a monthly salary'],
+            ['Business Owner', '🏢 Business Owner', 'Self-employed or a registered business'],
+          ] as $choice)
+          <label class="applicant-choice">
+            <input type="radio" name="applicant_type" value="{{ $choice[0] }}" class="mt-1 accent-[#2F5BFF]" @checked($selectedType === $choice[0]) required>
+            <span>
+              <span class="block font-display font-bold text-white">{{ $choice[1] }}</span>
+              <span class="mt-0.5 block text-xs text-slate-400">{{ $choice[2] }}</span>
+            </span>
+          </label>
+          @endforeach
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">The document checklist below changes based on your selection.</p>
+      </div>
+
+      <div>
+        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">2. Personal Information</p>
         <div class="grid sm:grid-cols-2 gap-3">
           <input name="full_name" value="{{ old('full_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Full name *" required>
           <input name="phone" value="{{ old('phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Phone number *" required>
@@ -218,55 +263,68 @@
           </select>
           <input name="nin" value="{{ old('nin') }}" inputmode="numeric" maxlength="11" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="NIN (11 digits) *" required>
           <input name="bvn" value="{{ old('bvn') }}" inputmode="numeric" maxlength="11" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="BVN (11 digits) *" required>
-          <input name="home_address" value="{{ old('home_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Home address *" required>
+          <input name="home_address" value="{{ old('home_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Home / residential address *" required>
           <input name="office_address" value="{{ old('office_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Office / business address *" required>
         </div>
       </div>
 
       <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">2. Employment / Business</p>
+        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. Employment / Business Details</p>
         <div class="grid sm:grid-cols-2 gap-3">
-          <select id="applicant_type" name="applicant_type" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" required>
-            <option value="" class="bg-[#0A1230]">Applicant type *</option>
-            <option value="Salary Earner" class="bg-[#0A1230]" @selected(old('applicant_type')==='Salary Earner')>Salary Earner</option>
-            <option value="Business Owner" class="bg-[#0A1230]" @selected(old('applicant_type')==='Business Owner')>Business Owner</option>
-          </select>
           <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Employer / business name *" required>
           <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Job title / nature of business">
-          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Net monthly salary / income (₦) *" required>
+          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Net monthly salary (salary earners) / net monthly income (business owners) in ₦ *" required>
         </div>
       </div>
 
       <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. Car & Next of Kin</p>
-        <div class="grid sm:grid-cols-2 gap-3">
-          <div class="sm:col-span-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-200">Selected: <b>{{ $selectedCar->make }} {{ $selectedCar->model }} {{ $selectedCar->year }}</b> — ₦{{ number_format($selectedCar->price_kobo / 100, 2) }}</div>
-          <input name="next_of_kin_name" value="{{ old('next_of_kin_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin name *" required>
-          <input name="next_of_kin_phone" value="{{ old('next_of_kin_phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin phone *" required>
-          <input type="email" name="next_of_kin_email" value="{{ old('next_of_kin_email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin email">
-          <input name="next_of_kin_relationship" value="{{ old('next_of_kin_relationship') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Relationship *" required>
-          <input name="next_of_kin_address" value="{{ old('next_of_kin_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Next of kin address *" required>
-        </div>
-      </div>
-
-      <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">4. Upload Documents</p>
+        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">4. Required Documents</p>
+        <p class="text-xs text-slate-400 mb-4">Upload clear copies. Each file can be jpg, png, webp or pdf up to 5MB.</p>
         <div class="grid sm:grid-cols-2 gap-4 text-sm">
-          @foreach([
-            ['passport_photo','Passport photograph *','image only, max 5MB','image/jpeg,image/png,image/webp'],
-            ['id_document','Valid ID / NIN slip *','jpg, png or pdf, max 5MB','image/jpeg,image/png,image/webp,application/pdf'],
-            ['utility_bill','Recent utility bill *','not more than 3 months old','image/jpeg,image/png,image/webp,application/pdf'],
-            ['bank_statement','6 months bank statement *','personal & business for business owners','image/jpeg,image/png,image/webp,application/pdf'],
-            ['pay_slip','3 months pay slip','required for salary earners; optional for business owners','image/jpeg,image/png,image/webp,application/pdf'],
-            ['cac_documents','CAC documents','certificate, Form 2 & Form 7 (required for business owners)','image/jpeg,image/png,image/webp,application/pdf'],
-          ] as $f)
-          @php($conditionalDocument = in_array($f[0], ['pay_slip', 'cac_documents'], true))
+          @foreach($commonDocuments as $f)
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1">{{ $f[1] }} <span data-required-indicator="{{ $f[0] }}"></span></label>
-            <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($conditionalDocument) data-required-for="{{ $f[0] === 'pay_slip' ? 'Salary Earner' : 'Business Owner' }}" @else required @endif class="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#1E3A8A] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white">
+            <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $f[0] }}">{{ $f[1] }}</label>
+            <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($f[4]) required @endif class="{{ $uploadClass }}">
             <p class="text-[11px] text-slate-500 mt-1">{{ $f[2] }}</p>
           </div>
           @endforeach
+        </div>
+
+        <div data-type-section="Salary Earner" @class(['mt-5', 'hidden' => $selectedType !== 'Salary Earner'])>
+          <p class="text-[11px] font-bold uppercase tracking-[.2em] text-sky2 mb-3">Additional documents for salary earners</p>
+          <div class="grid sm:grid-cols-3 gap-4 text-sm">
+            @foreach($salaryDocuments as $f)
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $f[0] }}">{{ $f[1] }}</label>
+              <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($f[4]) required @endif @disabled($selectedType !== 'Salary Earner') class="{{ $uploadClass }}">
+              <p class="text-[11px] text-slate-500 mt-1">{{ $f[2] }}</p>
+            </div>
+            @endforeach
+          </div>
+        </div>
+
+        <div data-type-section="Business Owner" @class(['mt-5', 'hidden' => $selectedType !== 'Business Owner'])>
+          <p class="text-[11px] font-bold uppercase tracking-[.2em] text-sky2 mb-3">Additional documents for business owners</p>
+          <div class="grid sm:grid-cols-2 gap-4 text-sm">
+            @foreach($businessDocuments as $f)
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $f[0] }}">{{ $f[1] }}</label>
+              <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($f[4]) required @endif @disabled($selectedType !== 'Business Owner') class="{{ $uploadClass }}">
+              <p class="text-[11px] text-slate-500 mt-1">{{ $f[2] }}</p>
+            </div>
+            @endforeach
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">5. Next of Kin</p>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <input name="next_of_kin_name" value="{{ old('next_of_kin_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin name *" required>
+          <input name="next_of_kin_phone" value="{{ old('next_of_kin_phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin phone *" required>
+          <input type="email" name="next_of_kin_email" value="{{ old('next_of_kin_email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin email *" required>
+          <input name="next_of_kin_relationship" value="{{ old('next_of_kin_relationship') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin relationship *" required>
+          <input name="next_of_kin_address" value="{{ old('next_of_kin_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Next of kin address *" required>
         </div>
       </div>
 
@@ -282,18 +340,23 @@
 @push('scripts')
 <script>
 (() => {
-  const applicantType = document.getElementById('applicant_type');
-  if (!applicantType) return;
-  const updateDocumentRequirements = () => {
-    document.querySelectorAll('[data-required-for]').forEach((input) => {
-      const required = input.dataset.requiredFor === applicantType.value;
-      input.required = required;
-      const indicator = document.querySelector(`[data-required-indicator="${input.name}"]`);
-      if (indicator) indicator.textContent = required ? '*' : '';
+  const radios = document.querySelectorAll('input[name="applicant_type"]');
+  if (!radios.length) return;
+
+  const syncApplicantType = () => {
+    const selected = document.querySelector('input[name="applicant_type"]:checked')?.value || 'Salary Earner';
+
+    document.querySelectorAll('[data-type-section]').forEach((section) => {
+      const active = section.dataset.typeSection === selected;
+      section.classList.toggle('hidden', !active);
+      section.querySelectorAll('input, select, textarea').forEach((field) => {
+        field.disabled = !active;
+      });
     });
   };
-  applicantType.addEventListener('change', updateDocumentRequirements);
-  updateDocumentRequirements();
+
+  radios.forEach((radio) => radio.addEventListener('change', syncApplicantType));
+  syncApplicantType();
 })();
 </script>
 @endpush

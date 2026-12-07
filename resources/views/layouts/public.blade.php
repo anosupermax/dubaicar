@@ -136,5 +136,6 @@ document.addEventListener('click', function (e) {
     <p>© {{ date('Y') }} Dubai Car Clinic Ltd. All rights reserved.</p><p>No personal account payments — official company account only. Terms & Conditions apply.</p>
   </div></div>
 </footer>
+@stack('scripts')
 </body>
 </html>

@@ -77,13 +77,24 @@
       <h2 class="font-bold mb-3">Documents</h2>
       @php
         $documents = [
-          'passport_photo' => ['Passport photograph', $application->passport_photo_path],
-          'id_document' => ['Valid ID / NIN slip', $application->id_document_path],
-          'utility_bill' => ['Utility bill', $application->utility_bill_path],
-          'bank_statement' => ['6-month bank statement', $application->bank_statement_path],
-          'pay_slip' => ['3-month pay slip', $application->pay_slip_path],
-          'cac_documents' => ['CAC documents', $application->cac_documents_path],
+          'passport_photo' => ['Passport photograph (optional)', $application->passport_photo_path],
+          'id_document' => ['Government-issued ID / NIN slip', $application->id_document_path],
+          'utility_bill' => ['Recent utility bill', $application->utility_bill_path],
+          'bank_statement' => ['6-month personal statement', $application->bank_statement_path],
         ];
+        if ($application->applicant_type === 'Salary Earner') {
+          $documents['employment_letter'] = ['Employment / offer letter', $application->employment_letter_path];
+          $documents['office_id_card'] = ['Office ID card', $application->office_id_card_path];
+          $documents['pay_slip'] = ['3-month pay slip', $application->pay_slip_path];
+        } else {
+          $documents['business_bank_statement'] = ['6-month business statement', $application->business_bank_statement_path];
+          $documents['cac_certificate'] = ['CAC certificate', $application->cac_certificate_path];
+          $documents['cac_form2'] = ['CAC Form 2', $application->cac_form2_path];
+          $documents['cac_form7'] = ['CAC Form 7', $application->cac_form7_path];
+          if ($application->cac_documents_path) {
+            $documents['cac_documents'] = ['Legacy CAC documents', $application->cac_documents_path];
+          }
+        }
       @endphp
       <ul class="space-y-2 text-sm">
         @foreach($documents as $field => $doc)

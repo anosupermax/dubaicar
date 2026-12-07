@@ -63,4 +63,22 @@ class PublicCarSearchTest extends TestCase
             ->assertSee('Car Financing')
             ->assertSee(route('public.car-loan', ['car' => 1]).'#apply', false);
     }
+
+    public function test_car_detail_uses_public_images_path_for_bundled_car_photos(): void
+    {
+        $car = VehicleSale::create([
+            'stock_number' => 'DCC-STK-IMAGE-01',
+            'make' => 'Toyota',
+            'model' => 'Corolla',
+            'year' => 2018,
+            'price_kobo' => 850000000,
+            'image_path' => 'images/car-red.jpg',
+            'sale_status' => 'Available',
+        ]);
+
+        $this->get(route('public.car-show', $car))
+            ->assertOk()
+            ->assertSee(asset('images/car-red.jpg'), false)
+            ->assertDontSee(asset('storage/images/car-red.jpg'), false);
+    }
 }

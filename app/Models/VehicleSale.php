@@ -49,9 +49,13 @@ class VehicleSale extends Model
     public function getDisplayImagesAttribute(): array
     {
         $images = collect($this->stored_image_paths)
-            ->map(fn (string $path) => str_starts_with($path, 'http://') || str_starts_with($path, 'https://')
-                ? $path
-                : asset('storage/'.$path))
+            ->map(function (string $path) {
+                if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                    return $path;
+                }
+
+                return asset(str_starts_with($path, 'images/') ? $path : 'storage/'.$path);
+            })
             ->all();
 
         return $images !== [] ? $images : [$this->display_image];

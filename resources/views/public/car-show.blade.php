@@ -10,8 +10,12 @@
     </div>
     @endforeach
     @if(count($carImages) > 1)
-    <button type="button" data-gallery-previous aria-label="Previous photo" class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/70 px-4 py-3 font-bold text-white hover:bg-black">Previous</button>
-    <button type="button" data-gallery-next aria-label="Next photo" class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/70 px-4 py-3 font-bold text-white hover:bg-black">Next</button>
+    <button type="button" data-gallery-previous aria-label="Previous photo" class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/70 p-3 text-white hover:bg-black">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="m15 19-7-7 7-7"/></svg>
+    </button>
+    <button type="button" data-gallery-next aria-label="Next photo" class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/70 p-3 text-white hover:bg-black">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
+    </button>
     <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-full bg-black/70 px-4 py-2">
       <p data-gallery-counter aria-live="polite" class="text-sm font-semibold text-white">Photo 1 of {{ count($carImages) }}</p>
       <div class="flex gap-1">

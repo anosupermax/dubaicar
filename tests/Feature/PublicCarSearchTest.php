@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Setting;
+use App\Models\User;
 use App\Models\VehicleSale;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -62,7 +64,9 @@ class PublicCarSearchTest extends TestCase
         $this->get(route('public.car-show', $car))
             ->assertOk()
             ->assertSee('Car Financing')
-            ->assertSee(route('public.car-loan', ['car' => 1]).'#apply', false);
+            ->assertSee(route('public.car-loan', ['car' => 1]).'#apply', false)
+            ->assertSeeInOrder([$car->display_images[0], 'Car Details', 'Description', '✓ Inspected', 'Enquire About This Car'], false)
+            ->assertSee(route('public.contact', ['car' => $car->id]), false);
     }
 
     public function test_car_detail_uses_public_images_path_for_bundled_car_photos(): void
@@ -98,5 +102,51 @@ class PublicCarSearchTest extends TestCase
             ->assertOk()
             ->assertDontSee($car->stock_number)
             ->assertDontSee('Stock Number');
+    }
+
+    public function test_car_enquiry_shows_and_records_the_selected_vehicle(): void
+    {
+        $car = VehicleSale::create([
+            'stock_number' => 'DCC-STK-CONTACT-01',
+            'make' => 'Toyota',
+            'model' => 'Corolla',
+            'year' => 2018,
+            'price_kobo' => 850000000,
+            'image_path' => 'images/car-red.jpg',
+            'sale_status' => 'Available',
+        ]);
+        $contactUrl = route('public.contact', ['car' => $car->id]);
+
+        $this->get($contactUrl)
+            ->assertOk()
+            ->assertSee('Enquiring about Toyota Corolla 2018')
+            ->assertSee(asset('images/car-red.jpg'), false)
+            ->assertSee('name="vehicle_sale_id" value="'.$car->id.'"', false);
+
+        $this->from($contactUrl)
+            ->post(route('public.contact-store'), [
+                'name' => 'Alex Customer',
+                'phone' => '08012345678',
+                'message' => 'I want to know more about this car.',
+                'vehicle_sale_id' => $car->id,
+            ])
+            ->assertRedirect($contactUrl)
+            ->assertSessionHas('success');
+
+        $enquiry = Setting::where('label', 'Website enquiry')->latest('id')->firstOrFail();
+        $enquiryData = json_decode($enquiry->value, true);
+        $this->assertSame($car->id, $enquiryData['vehicle']['id']);
+        $this->assertSame('Toyota Corolla 2018', $enquiryData['vehicle']['name']);
+        $this->assertSame(asset('images/car-red.jpg'), $enquiryData['vehicle']['image']);
+        $this->assertSame(route('public.car-show', $car), $enquiryData['vehicle']['url']);
+
+        $owner = User::factory()->create(['role' => 'owner']);
+        $this->actingAs($owner)
+            ->get(route('admin.settings'))
+            ->assertOk()
+            ->assertSee('Website enquiries')
+            ->assertSee('Alex Customer')
+            ->assertSee('Enquiring about Toyota Corolla 2018')
+            ->assertSee(asset('images/car-red.jpg'), false);
     }
 }

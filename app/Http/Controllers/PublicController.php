@@ -98,12 +98,39 @@ class PublicController extends Controller
     public function carPurchase() { return view('public.car-purchase'); }
     public function carSwap() { return view('public.car-swap'); }
     public function autoRepairs() { return view('public.auto-repairs'); }
-    public function contact() { return view('public.contact'); }
+    public function contact(Request $request)
+    {
+        $selectedCar = null;
+        if ($request->filled('car')) {
+            $data = $request->validate(['car' => 'required|integer']);
+            $selectedCar = VehicleSale::where('sale_status', 'Available')->findOrFail($data['car']);
+        }
+
+        return view('public.contact', compact('selectedCar'));
+    }
 
     public function contactStore(Request $request)
     {
-        $data = $request->validate(['name' => 'required|string|max:255', 'phone' => 'required|string|max:30', 'message' => 'required|string']);
-        \App\Models\Setting::updateOrCreate(['key' => 'enquiry_' . time()], ['value' => json_encode($data), 'label' => 'Website enquiry']);
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => 'required|string|max:30',
+            'message' => 'required|string',
+            'vehicle_sale_id' => ['nullable', 'integer', Rule::exists('vehicle_sales', 'id')->where('sale_status', 'Available')],
+        ]);
+        $selectedCar = isset($data['vehicle_sale_id'])
+            ? VehicleSale::where('sale_status', 'Available')->findOrFail($data['vehicle_sale_id'])
+            : null;
+        $enquiry = collect($data)->except('vehicle_sale_id')->all();
+        if ($selectedCar) {
+            $enquiry['vehicle'] = [
+                'id' => $selectedCar->id,
+                'name' => trim($selectedCar->make.' '.$selectedCar->model.' '.$selectedCar->year),
+                'stock_number' => $selectedCar->stock_number,
+                'image' => $selectedCar->display_image,
+                'url' => route('public.car-show', $selectedCar),
+            ];
+        }
+        \App\Models\Setting::updateOrCreate(['key' => 'enquiry_' . time()], ['value' => json_encode($enquiry), 'label' => 'Website enquiry']);
         return back()->with('success', 'Thank you, ' . $data['name'] . '. Your message has been received. Our team will contact you shortly.');
     }
 

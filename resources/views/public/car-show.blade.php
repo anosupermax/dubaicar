@@ -2,8 +2,8 @@
 @section('title', $car->make.' '.$car->model.' — Dubai Car Clinic Ltd')
 @section('content')
 @php($carImages = $car->display_images)
-<section class="max-w-6xl mx-auto px-4 py-12 grid lg:grid-cols-2 gap-8">
-  <div data-car-gallery tabindex="0" role="region" aria-label="Car photo gallery" aria-roledescription="carousel" class="relative content-start overflow-hidden rounded-3xl border border-[#2F5BFF]/25 bg-black/40 focus:outline-none focus:ring-2 focus:ring-sky-400">
+<section class="max-w-6xl mx-auto px-4 py-12 space-y-8">
+  <div data-car-gallery tabindex="0" role="region" aria-label="Car photo gallery" aria-roledescription="carousel" class="relative mx-auto w-full overflow-hidden rounded-3xl border border-[#2F5BFF]/25 bg-black/40 focus:outline-none focus:ring-2 focus:ring-sky-400">
     @foreach($carImages as $image)
     <div data-gallery-slide role="group" aria-roledescription="slide" aria-label="Photo {{ $loop->iteration }} of {{ count($carImages) }}" @if(!$loop->first) hidden aria-hidden="true" @endif>
       <img src="{{ $image }}" alt="{{ $car->make }} {{ $car->model }} photo {{ $loop->iteration }}" class="w-full h-[320px] md:h-[520px] object-contain">
@@ -60,7 +60,7 @@
       @endforeach
     </div>
     <div class="flex flex-wrap gap-3 mt-6">
-      <a href="{{ route('public.contact') }}" class="btn-royal">Enquire About This Car →</a>
+      <a href="{{ route('public.contact', ['car' => $car->id]) }}" class="btn-royal">Enquire About This Car →</a>
       <a href="{{ route('public.car-loan', ['car' => 1]) }}#apply" class="btn-royal">Car Financing →</a>
       <a href="{{ route('public.cars') }}" class="btn-ghost">← All cars</a>
     </div>

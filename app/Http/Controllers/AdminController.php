@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\JobCard;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleSale;
@@ -174,14 +175,15 @@ class AdminController extends Controller
 
     public function settings()
     {
-        $settings = \App\Models\Setting::all();
-        return view('admin.settings', compact('settings'));
+        $settings = Setting::all();
+        $websiteEnquiries = Setting::where('label', 'Website enquiry')->latest()->paginate(10, ['*'], 'enquiries_page');
+        return view('admin.settings', compact('settings', 'websiteEnquiries'));
     }
 
     public function settingsSave(Request $request)
     {
         foreach ($request->except('_token') as $key => $value) {
-            \App\Models\Setting::updateOrCreate(['key' => $key], ['value' => $value, 'label' => ucwords(str_replace('_', ' ', $key))]);
+            Setting::updateOrCreate(['key' => $key], ['value' => $value, 'label' => ucwords(str_replace('_', ' ', $key))]);
         }
         return back()->with('success', 'Settings saved.');
     }

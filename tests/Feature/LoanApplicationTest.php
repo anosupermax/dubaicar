@@ -231,11 +231,12 @@ class LoanApplicationTest extends TestCase
     {
         $car = $this->loanCar();
 
-        $this->get('/car-loan?car='.$car->id)
+        $response = $this->get('/car-loan?car='.$car->id)
             ->assertOk()
             ->assertSee('How do you earn?')
             ->assertSee('Date of birth *')
-            ->assertSee('id="loan-dob" type="date" name="dob"', false)
+            ->assertSee('id="salary-loan-dob" type="date" name="dob"', false)
+            ->assertSee('id="business-loan-dob" type="date" name="dob"', false)
             ->assertSee('Salary Earner')
             ->assertSee('Business Owner')
             ->assertSee('Employment / offer letter')
@@ -245,12 +246,17 @@ class LoanApplicationTest extends TestCase
             ->assertSee('business statement')
             ->assertSee('placeholder="Employer name *"', false)
             ->assertSee('placeholder="Business name *"', false)
+            ->assertSee('placeholder="Nature of Business"', false)
             ->assertSee('placeholder="Net monthly salary in ₦ *"', false)
             ->assertSee('placeholder="Net monthly business income in ₦ *"', false)
-            ->assertSee('data-type-section="Salary Earner" class="grid sm:grid-cols-2 gap-3"', false)
-            ->assertSee('data-type-section="Business Owner" class="grid sm:grid-cols-2 gap-3 hidden"', false)
+            ->assertSee('data-type-section="Salary Earner" class="space-y-6"', false)
+            ->assertSee('data-type-section="Business Owner" class="space-y-6 hidden"', false)
             ->assertSee('data-type-section="Salary Earner"', false)
             ->assertSee('data-type-section="Business Owner"', false);
+
+        $this->assertSame(2, substr_count($response->getContent(), 'name="full_name"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'name="next_of_kin_name"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'name="next_of_kin_phone"'));
     }
 
     public function test_customer_cannot_apply_for_a_hidden_loan_car(): void

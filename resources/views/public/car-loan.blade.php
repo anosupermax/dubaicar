@@ -221,6 +221,26 @@
           ['cac_form7', 'CAC Form 7 *', 'Particulars of shares', $fileTypes, true],
           ['business_bank_statement', '6-month business statement *', 'Business account statement till date (soft copy)', $fileTypes, true],
         ];
+        $applicantProfiles = [
+          'Salary Earner' => [
+            'key' => 'salary',
+            'employment_label' => 'Employer name *',
+            'job_title_label' => 'Job title / position',
+            'income_label' => 'Net monthly salary in ₦ *',
+            'documents' => $salaryDocuments,
+            'documents_title' => 'Additional documents for salary earners',
+            'documents_grid' => 'sm:grid-cols-3',
+          ],
+          'Business Owner' => [
+            'key' => 'business',
+            'employment_label' => 'Business name *',
+            'job_title_label' => 'Nature of Business',
+            'income_label' => 'Net monthly business income in ₦ *',
+            'documents' => $businessDocuments,
+            'documents_title' => 'Additional documents for business owners',
+            'documents_grid' => 'sm:grid-cols-2',
+          ],
+        ];
       @endphp
 
       <div>
@@ -239,97 +259,82 @@
           </label>
           @endforeach
         </div>
-        <p class="text-[11px] text-slate-500 mt-2">The document checklist below changes based on your selection.</p>
+        <p class="text-[11px] text-slate-500 mt-2">Only the fields for your selected applicant type are shown.</p>
       </div>
 
-      <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">2. Personal Information</p>
-        <div class="grid sm:grid-cols-2 gap-3">
-          <input name="full_name" value="{{ old('full_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Full name *" required>
-          <input name="phone" value="{{ old('phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Phone number *" required>
-          <input type="email" name="email" value="{{ old('email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Email address *" required>
-          <label for="loan-dob" class="block text-xs font-semibold text-slate-400">
-            Date of birth *
-            <input id="loan-dob" type="date" name="dob" value="{{ old('dob') }}" class="mt-1 w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none [color-scheme:dark]" required>
-          </label>
-          <select name="marital_status" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" required>
-            <option value="" class="bg-[#0A1230]">Marital status *</option>
-            @foreach(['Single','Married','Divorced','Widowed'] as $m)
-            <option value="{{ $m }}" class="bg-[#0A1230]" @selected(old('marital_status')===$m)>{{ $m }}</option>
-            @endforeach
-          </select>
-          <input name="nin" value="{{ old('nin') }}" inputmode="numeric" maxlength="11" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="NIN (11 digits) *" required>
-          <input name="bvn" value="{{ old('bvn') }}" inputmode="numeric" maxlength="11" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="BVN (11 digits) *" required>
-          <input name="home_address" value="{{ old('home_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Home / residential address *" required>
-          <input name="office_address" value="{{ old('office_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Office / business address *" required>
-        </div>
-      </div>
-
-      <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. Employment / Business Details</p>
-        <p class="text-xs text-slate-400 mb-3">These details change to match your applicant type.</p>
-        <div data-type-section="Salary Earner" @class(['grid sm:grid-cols-2 gap-3', 'hidden' => $selectedType !== 'Salary Earner'])>
-          <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Employer name *" required @disabled($selectedType !== 'Salary Earner')>
-          <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Job title / position" @disabled($selectedType !== 'Salary Earner')>
-          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Net monthly salary in ₦ *" required @disabled($selectedType !== 'Salary Earner')>
-        </div>
-        <div data-type-section="Business Owner" @class(['grid sm:grid-cols-2 gap-3', 'hidden' => $selectedType !== 'Business Owner'])>
-          <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Business name *" required @disabled($selectedType !== 'Business Owner')>
-          <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Nature of business" @disabled($selectedType !== 'Business Owner')>
-          <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Net monthly business income in ₦ *" required @disabled($selectedType !== 'Business Owner')>
-        </div>
-      </div>
-
-      <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">4. Required Documents</p>
-        <p class="text-xs text-slate-400 mb-4">Upload clear copies. Each file can be jpg, png, webp or pdf up to 5MB.</p>
-        <div class="grid sm:grid-cols-2 gap-4 text-sm">
-          @foreach($commonDocuments as $f)
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $f[0] }}">{{ $f[1] }}</label>
-            <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($f[4]) required @endif class="{{ $uploadClass }}">
-            <p class="text-[11px] text-slate-500 mt-1">{{ $f[2] }}</p>
+      @foreach($applicantProfiles as $type => $profile)
+      @php($activeApplicant = $selectedType === $type)
+      <div data-type-section="{{ $type }}" @class(['space-y-6', 'hidden' => !$activeApplicant])>
+        <section>
+          <h3 class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">2. Personal Information — {{ $type }}</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <input name="full_name" value="{{ old('full_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Full name *" required @disabled(!$activeApplicant)>
+            <input name="phone" value="{{ old('phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Phone number *" required @disabled(!$activeApplicant)>
+            <input type="email" name="email" value="{{ old('email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Email address *" required @disabled(!$activeApplicant)>
+            <label for="{{ $profile['key'] }}-loan-dob" class="block text-xs font-semibold text-slate-400">
+              Date of birth *
+              <input id="{{ $profile['key'] }}-loan-dob" type="date" name="dob" value="{{ old('dob') }}" class="mt-1 w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none [color-scheme:dark]" required @disabled(!$activeApplicant)>
+            </label>
+            <select name="marital_status" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" required @disabled(!$activeApplicant)>
+              <option value="" class="bg-[#0A1230]">Marital status *</option>
+              @foreach(['Single','Married','Divorced','Widowed'] as $maritalStatus)
+              <option value="{{ $maritalStatus }}" class="bg-[#0A1230]" @selected(old('marital_status')===$maritalStatus)>{{ $maritalStatus }}</option>
+              @endforeach
+            </select>
+            <input name="nin" value="{{ old('nin') }}" inputmode="numeric" maxlength="11" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="NIN (11 digits) *" required @disabled(!$activeApplicant)>
+            <input name="bvn" value="{{ old('bvn') }}" inputmode="numeric" maxlength="11" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="BVN (11 digits) *" required @disabled(!$activeApplicant)>
+            <input name="home_address" value="{{ old('home_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Home / residential address *" required @disabled(!$activeApplicant)>
+            <input name="office_address" value="{{ old('office_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="{{ $type === 'Business Owner' ? 'Business address *' : 'Office address *' }}" required @disabled(!$activeApplicant)>
           </div>
-          @endforeach
-        </div>
+        </section>
 
-        <div data-type-section="Salary Earner" @class(['mt-5', 'hidden' => $selectedType !== 'Salary Earner'])>
-          <p class="text-[11px] font-bold uppercase tracking-[.2em] text-sky2 mb-3">Additional documents for salary earners</p>
-          <div class="grid sm:grid-cols-3 gap-4 text-sm">
-            @foreach($salaryDocuments as $f)
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $f[0] }}">{{ $f[1] }}</label>
-              <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($f[4]) required @endif @disabled($selectedType !== 'Salary Earner') class="{{ $uploadClass }}">
-              <p class="text-[11px] text-slate-500 mt-1">{{ $f[2] }}</p>
-            </div>
-            @endforeach
+        <section>
+          <h3 class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. Employment / Business Details — {{ $type }}</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="{{ $profile['employment_label'] }}" required @disabled(!$activeApplicant)>
+            <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="{{ $profile['job_title_label'] }}" @disabled(!$activeApplicant)>
+            <input name="net_monthly_income" value="{{ old('net_monthly_income') }}" inputmode="decimal" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="{{ $profile['income_label'] }}" required @disabled(!$activeApplicant)>
           </div>
-        </div>
+        </section>
 
-        <div data-type-section="Business Owner" @class(['mt-5', 'hidden' => $selectedType !== 'Business Owner'])>
-          <p class="text-[11px] font-bold uppercase tracking-[.2em] text-sky2 mb-3">Additional documents for business owners</p>
+        <section>
+          <h3 class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">4. Required Documents — {{ $type }}</h3>
+          <p class="text-xs text-slate-400 mb-4">Upload clear copies. Each file can be jpg, png, webp or pdf up to 5MB.</p>
           <div class="grid sm:grid-cols-2 gap-4 text-sm">
-            @foreach($businessDocuments as $f)
+            @foreach($commonDocuments as $document)
+            @php($documentId = $profile['key'].'-'.$document[0])
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $f[0] }}">{{ $f[1] }}</label>
-              <input id="{{ $f[0] }}" type="file" name="{{ $f[0] }}" accept="{{ $f[3] }}" @if($f[4]) required @endif @disabled($selectedType !== 'Business Owner') class="{{ $uploadClass }}">
-              <p class="text-[11px] text-slate-500 mt-1">{{ $f[2] }}</p>
+              <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $documentId }}">{{ $document[1] }}</label>
+              <input id="{{ $documentId }}" type="file" name="{{ $document[0] }}" accept="{{ $document[3] }}" @if($document[4]) required @endif @disabled(!$activeApplicant) class="{{ $uploadClass }}">
+              <p class="text-[11px] text-slate-500 mt-1">{{ $document[2] }}</p>
             </div>
             @endforeach
           </div>
-        </div>
-      </div>
+          <p class="text-[11px] font-bold uppercase tracking-[.2em] text-sky2 mb-3 mt-5">{{ $profile['documents_title'] }}</p>
+          <div class="grid {{ $profile['documents_grid'] }} gap-4 text-sm">
+            @foreach($profile['documents'] as $document)
+            @php($documentId = $profile['key'].'-'.$document[0])
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1" for="{{ $documentId }}">{{ $document[1] }}</label>
+              <input id="{{ $documentId }}" type="file" name="{{ $document[0] }}" accept="{{ $document[3] }}" @if($document[4]) required @endif @disabled(!$activeApplicant) class="{{ $uploadClass }}">
+              <p class="text-[11px] text-slate-500 mt-1">{{ $document[2] }}</p>
+            </div>
+            @endforeach
+          </div>
+        </section>
 
-      <div>
-        <p class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">5. Next of Kin</p>
-        <div class="grid sm:grid-cols-2 gap-3">
-          <input name="next_of_kin_name" value="{{ old('next_of_kin_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin name *" required>
-          <input name="next_of_kin_phone" value="{{ old('next_of_kin_phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin phone *" required>
-          <input type="email" name="next_of_kin_email" value="{{ old('next_of_kin_email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin email *" required>
-          <input name="next_of_kin_relationship" value="{{ old('next_of_kin_relationship') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin relationship *" required>
-          <input name="next_of_kin_address" value="{{ old('next_of_kin_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Next of kin address *" required>
-        </div>
+        <section>
+          <h3 class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">5. Next of Kin — {{ $type }}</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <input name="next_of_kin_name" value="{{ old('next_of_kin_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin name *" required @disabled(!$activeApplicant)>
+            <input name="next_of_kin_phone" value="{{ old('next_of_kin_phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin phone number *" required @disabled(!$activeApplicant)>
+            <input type="email" name="next_of_kin_email" value="{{ old('next_of_kin_email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin email *" required @disabled(!$activeApplicant)>
+            <input name="next_of_kin_relationship" value="{{ old('next_of_kin_relationship') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Next of kin relationship *" required @disabled(!$activeApplicant)>
+            <input name="next_of_kin_address" value="{{ old('next_of_kin_address') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none sm:col-span-2" placeholder="Next of kin address *" required @disabled(!$activeApplicant)>
+          </div>
+        </section>
       </div>
+      @endforeach
 
       <label class="flex items-start gap-3 text-sm text-slate-300">
         <input type="checkbox" name="consent" value="1" class="mt-1 accent-[#2F5BFF]" required>

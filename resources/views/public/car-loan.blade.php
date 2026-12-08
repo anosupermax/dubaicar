@@ -192,12 +192,6 @@
       <button type="button" onclick="window.print()" class="btn-ghost !py-2.5 !px-5 text-sm no-print">🖨 Print / Save as PDF</button>
     </div>
 
-    @if(session('success'))
-    <div class="bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 rounded-xl px-4 py-3 text-sm mt-5">
-      {{ session('success') }}
-      @if(session('loan_reference'))<br><b class="text-white">Reference: {{ session('loan_reference') }}</b>@endif
-    </div>
-    @endif
     @if($errors->any())
     <div class="bg-red-500/10 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 text-sm mt-5">
       @foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach
@@ -366,6 +360,23 @@
 })();
 </script>
 @endpush
+@endif
+
+@if(session('success'))
+<dialog id="loan-success-modal" aria-labelledby="loan-success-title" class="w-[min(92vw,32rem)] rounded-3xl border border-emerald-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/60">
+  <div class="p-7 sm:p-8">
+    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700" aria-hidden="true">✓</div>
+    <h2 id="loan-success-title" class="text-center font-display text-2xl font-black text-slate-900">Application submitted</h2>
+    <p class="mt-3 text-center text-sm leading-relaxed text-slate-600">{{ session('success') }}</p>
+    @if(session('loan_reference'))
+    <p class="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-center text-sm font-bold text-slate-800">Reference: {{ session('loan_reference') }}</p>
+    @endif
+    <button type="button" class="btn-royal mt-6 w-full justify-center" onclick="document.getElementById('loan-success-modal').close()">Close</button>
+  </div>
+</dialog>
+<script>
+  document.getElementById('loan-success-modal')?.showModal();
+</script>
 @endif
 
 <section class="max-w-7xl mx-auto px-4 pb-16 md:pb-20">

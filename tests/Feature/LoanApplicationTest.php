@@ -106,6 +106,8 @@ class LoanApplicationTest extends TestCase
     {
         Storage::fake('private');
         $car = $this->loanCar();
+        $owner = User::factory()->create(['role' => 'owner']);
+        $accountant = User::factory()->create(['role' => 'accountant']);
 
         $response = $this->post('/car-loan/apply', array_merge(
             $this->payload(),
@@ -115,6 +117,7 @@ class LoanApplicationTest extends TestCase
 
         $response->assertRedirect(route('public.car-loan', ['car' => $car->id]).'#apply');
         $response->assertSessionHas('success');
+        $response->assertSessionHas('loan_reference');
 
         $application = LoanApplication::firstOrFail();
         $this->assertSame('Jane Doe', $application->full_name);
@@ -132,6 +135,27 @@ class LoanApplicationTest extends TestCase
         Storage::disk('private')->assertExists($application->employment_letter_path);
         Storage::disk('private')->assertExists($application->office_id_card_path);
         Storage::disk('private')->assertExists($application->bank_statement_path);
+
+        foreach ([$owner, $accountant] as $staff) {
+            $notification = $staff->notifications()->firstOrFail();
+            $this->assertSame('New car loan application', $notification->data['title']);
+            $this->assertSame(route('loan-applications.show', $application), $notification->data['link']);
+        }
+    }
+
+    public function test_successful_application_page_renders_confirmation_modal(): void
+    {
+        $car = $this->loanCar();
+
+        $this->withSession([
+            'success' => 'Your car loan application has been received.',
+            'loan_reference' => 'DCC-LN-TEST',
+        ])->get(route('public.car-loan', ['car' => $car->id]).'#apply')
+            ->assertOk()
+            ->assertSee('<dialog id="loan-success-modal"', false)
+            ->assertSee('Application submitted')
+            ->assertSee('DCC-LN-TEST')
+            ->assertSee('showModal()', false);
     }
 
     public function test_application_requires_mandatory_documents(): void

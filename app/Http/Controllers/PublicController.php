@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\JobCard;
 use App\Models\LoanCar;
 use App\Models\LoanApplication;
+use App\Models\User;
+use App\Notifications\LoanApplicationSubmitted;
 use App\Models\VehicleSale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -90,6 +93,11 @@ class PublicController extends Controller
         unset($data['consent']);
 
         $application = LoanApplication::create($data);
+        $staff = User::whereIn('role', ['owner', 'accountant', 'sales_officer'])
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (User $user) => $user->shouldShowMenu('loan_applications'));
+        Notification::send($staff, new LoanApplicationSubmitted($application));
 
         return redirect(route('public.car-loan', ['car' => $car->id]) . '#apply')
             ->with('success', 'Thank you, ' . $application->full_name . '. Your car loan application has been received. Our team will contact you within 1–2 weeks.')

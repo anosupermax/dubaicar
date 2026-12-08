@@ -248,7 +248,10 @@
           <input name="full_name" value="{{ old('full_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Full name *" required>
           <input name="phone" value="{{ old('phone') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Phone number *" required>
           <input type="email" name="email" value="{{ old('email') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="Email address *" required>
-          <input type="date" name="dob" value="{{ old('dob') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none [color-scheme:dark]" required>
+          <label for="loan-dob" class="block text-xs font-semibold text-slate-400">
+            Date of birth *
+            <input id="loan-dob" type="date" name="dob" value="{{ old('dob') }}" class="mt-1 w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none [color-scheme:dark]" required>
+          </label>
           <select name="marital_status" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" required>
             <option value="" class="bg-[#0A1230]">Marital status *</option>
             @foreach(['Single','Married','Divorced','Widowed'] as $m)

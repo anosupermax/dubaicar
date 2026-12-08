@@ -234,6 +234,8 @@ class LoanApplicationTest extends TestCase
         $this->get('/car-loan?car='.$car->id)
             ->assertOk()
             ->assertSee('How do you earn?')
+            ->assertSee('Date of birth *')
+            ->assertSee('id="loan-dob" type="date" name="dob"', false)
             ->assertSee('Salary Earner')
             ->assertSee('Business Owner')
             ->assertSee('Employment / offer letter')

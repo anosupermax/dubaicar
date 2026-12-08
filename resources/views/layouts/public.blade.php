@@ -97,9 +97,9 @@ tailwind.config = {
     <p class="truncate">📍 Abuja, Nigeria &nbsp;•&nbsp; Mon–Fri 9:00am – 5:00pm &nbsp;•&nbsp; Sat 10:00am – 3:00pm</p>
     <p class="hidden lg:block whitespace-nowrap">Service Now, Pay Later — 60% today, 40% over 12 months</p>
   </div>
-  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode">
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Dark mode">
     <span id="theme-toggle-icon" aria-hidden="true">☾</span>
-    <span id="theme-toggle-label">Switch to dark mode</span>
+    <span id="theme-toggle-label">Dark mode</span>
   </button>
 </div>
 <!-- Nav -->
@@ -207,8 +207,8 @@ document.addEventListener('click', function (e) {
   const updateButton = () => {
     const isDark = document.documentElement.dataset.theme === 'dark';
     button.setAttribute('aria-pressed', String(isDark));
-    button.setAttribute('aria-label', `Switch to ${isDark ? 'light' : 'dark'} mode`);
-    label.textContent = `Switch to ${isDark ? 'light' : 'dark'} mode`;
+    button.setAttribute('aria-label', `${isDark ? 'Light' : 'Dark'} mode`);
+    label.textContent = `${isDark ? 'Light' : 'Dark'} mode`;
     icon.textContent = isDark ? '☀' : '☾';
   };
 

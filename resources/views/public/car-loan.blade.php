@@ -289,7 +289,7 @@
         </section>
 
         <section>
-          <h3 class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. Employment / Business Details — {{ $type }}</h3>
+          <h3 class="font-display font-bold text-lg border-b border-white/10 pb-2 mb-4">3. {{ $type === 'Salary Earner' ? 'Employment Details' : 'Business Details' }} — {{ $type }}</h3>
           <div class="grid sm:grid-cols-2 gap-3">
             <input name="employer_name" value="{{ old('employer_name') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="{{ $profile['employment_label'] }}" required @disabled(!$activeApplicant)>
             <input name="job_title" value="{{ old('job_title') }}" class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm focus:border-[#2F5BFF] focus:outline-none" placeholder="{{ $profile['job_title_label'] }}" @disabled(!$activeApplicant)>

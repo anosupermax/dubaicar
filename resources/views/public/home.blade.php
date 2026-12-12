@@ -158,6 +158,9 @@
     <div class="card-dark p-8 sm:col-span-2 lg:col-span-3 text-center text-slate-400">New arrivals landing soon — <a class="text-sky2 underline font-bold" href="{{ route('public.contact') }}">contact us</a> to reserve ahead.</div>
     @endforelse
   </div>
+  <div class="mt-10 text-center">
+    <a href="{{ route('public.cars') }}" class="btn-royal">View more cars →</a>
+  </div>
 </section>
 
 <!-- PHYSICAL INSPECTION -->

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\LoanApplication;
+use App\Services\LoanApplicationPdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 
 class LoanApplicationController extends Controller
 {
@@ -27,7 +29,26 @@ class LoanApplicationController extends Controller
 
     public function show(LoanApplication $loanApplication)
     {
-        return view('loan-applications.show', ['application' => $loanApplication]);
+        $shareUrl = URL::temporarySignedRoute(
+            'shared.loan-applications.pdf',
+            now()->addDays(7),
+            ['loanApplication' => $loanApplication->id],
+        );
+
+        return view('loan-applications.show', [
+            'application' => $loanApplication,
+            'shareUrl' => $shareUrl,
+        ]);
+    }
+
+    public function sharedPdf(LoanApplication $loanApplication, LoanApplicationPdf $pdf)
+    {
+        return response($pdf->render($loanApplication), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$loanApplication->reference.'.pdf"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
     }
 
     public function document(LoanApplication $loanApplication, string $field)
@@ -48,6 +69,6 @@ class LoanApplicationController extends Controller
         ]);
         $loanApplication->update($data);
 
-        return back()->with('success', 'Application ' . $loanApplication->reference . ' updated.');
+        return back()->with('success', 'Application '.$loanApplication->reference.' updated.');
     }
 }

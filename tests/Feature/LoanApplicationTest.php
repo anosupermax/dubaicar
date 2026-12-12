@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class LoanApplicationTest extends TestCase
@@ -440,6 +441,37 @@ class LoanApplicationTest extends TestCase
             ->get(route('loan-applications.show', $application))
             ->assertOk()
             ->assertDontSee('Continue with KYC');
+    }
+
+    public function test_owner_can_share_a_loan_application_as_pdf(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        $application = LoanApplication::create(array_merge($this->payload(), [
+            'reference' => 'DCC-LN-TEST-0002',
+            'car_interest' => 'Toyota Camry 2018',
+            'loan_car_price_kobo' => 1200000000,
+        ]));
+
+        $this->actingAs($owner)->get(route('loan-applications.show', $application))
+            ->assertOk()
+            ->assertSee('Share application PDF on WhatsApp');
+
+        $shareUrl = URL::temporarySignedRoute(
+            'shared.loan-applications.pdf',
+            now()->addDays(7),
+            ['loanApplication' => $application->id],
+        );
+        $response = $this->get($shareUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+
+        $expiredShareUrl = URL::temporarySignedRoute(
+            'shared.loan-applications.pdf',
+            now()->subMinute(),
+            ['loanApplication' => $application->id],
+        );
+        $this->get($expiredShareUrl)->assertForbidden();
     }
 
     public function test_technician_cannot_view_loan_applications(): void

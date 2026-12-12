@@ -51,6 +51,9 @@ Route::get('/shared/inspection-reports/{inspectionReport}/pdf', [InspectionRepor
 Route::get('/shared/inspection-letters/{inspectionLetter}/pdf', [InspectionLetterController::class, 'sharedPdf'])
     ->middleware(['signed', 'throttle:30,1'])
     ->name('shared.inspection-letters.pdf');
+Route::get('/shared/loan-applications/{loanApplication}/pdf', [LoanApplicationController::class, 'sharedPdf'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('shared.loan-applications.pdf');
 
 // ---------- Auth ----------
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

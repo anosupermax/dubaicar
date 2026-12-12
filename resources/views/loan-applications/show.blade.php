@@ -150,6 +150,7 @@
         <a href="tel:{{ $application->phone }}" class="btn bg-slate-100 justify-center">📞 Call applicant</a>
         <a href="mailto:{{ $application->email }}" class="btn bg-slate-100 justify-center">✉️ Email applicant</a>
         <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener" class="btn bg-green-600 text-white justify-center">💬 WhatsApp</a>
+        <a href="https://wa.me/?text={{ rawurlencode('Dubai Car Clinic loan application '.$application->reference.' for '.$application->full_name.'. This secure PDF link expires in 7 days: '.$shareUrl) }}" target="_blank" rel="noopener noreferrer" class="btn bg-green-600 text-white justify-center">📄 Share application PDF on WhatsApp</a>
       </div>
     </div>
   </div>

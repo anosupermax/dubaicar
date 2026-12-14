@@ -36,7 +36,7 @@ class VehicleSale extends Model
 
             $index = array_search($path, $this->stored_image_paths, true);
 
-            return route('public.car-photo', ['car' => $this->getKey(), 'index' => $index === false ? 0 : $index]);
+            return $this->carPhotoUrl($path, $index === false ? 0 : $index);
         }
         $pool = ['images/car-bmw.jpg', 'images/car-red.jpg', 'images/car-porsche.jpg', 'images/car-mustang.jpg', 'images/car-audi.jpg', 'images/car-white.jpg'];
         return asset($pool[((int) $this->id) % count($pool)]);
@@ -71,10 +71,19 @@ class VehicleSale extends Model
 
                 $index = array_search($path, $this->stored_image_paths, true);
 
-                return route('public.car-photo', ['car' => $this->getKey(), 'index' => $index]);
+                return $this->carPhotoUrl($path, $index === false ? 0 : $index);
             })
             ->all();
 
         return $images !== [] ? $images : [$this->display_image];
+    }
+
+    private function carPhotoUrl(string $path, int $index): string
+    {
+        return route('public.car-photo', [
+            'car' => $this->getKey(),
+            'index' => $index,
+            'v' => substr(md5($path), 0, 12),
+        ]);
     }
 }

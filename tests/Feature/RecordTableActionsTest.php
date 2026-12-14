@@ -503,6 +503,7 @@ class RecordTableActionsTest extends TestCase
 
         $vehicle = VehicleSale::where('make', 'Toyota')->firstOrFail();
         $originalPaths = $vehicle->stored_image_paths;
+        $originalCoverUrl = $vehicle->display_image;
         $this->assertCount(3, $originalPaths);
 
         $this->actingAs($owner)
@@ -518,7 +519,27 @@ class RecordTableActionsTest extends TestCase
         $vehicle->refresh();
         $this->assertSame($originalPaths[2], $vehicle->stored_image_paths[0]);
         $this->assertSame('storage/'.$originalPaths[2], $vehicle->image_path);
+        $this->assertNotSame($originalCoverUrl, $vehicle->display_image);
+        $this->assertStringContainsString('?v=', $vehicle->display_image);
         $this->assertSame([$originalPaths[2], $originalPaths[0], $originalPaths[1]], $vehicle->stored_image_paths);
+
+        $coverUrl = route('public.car-photo', [
+            'car' => $vehicle,
+            'index' => 0,
+            'v' => substr(md5($originalPaths[2]), 0, 12),
+        ]);
+        $this->actingAs($owner)->get(route('sales.vehicles'))->assertOk()->assertSee($coverUrl, false);
+        $this->get(route('public.cars'))->assertOk()->assertSee($coverUrl, false);
+        $this->get(route('home'))->assertOk()->assertSee($coverUrl, false);
+
+        $this->actingAs($owner)
+            ->get(route('sales.vehicle-edit', $vehicle))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'data-cover-path="'.$originalPaths[2].'"',
+                'data-cover-path="'.$originalPaths[0].'"',
+                'data-cover-path="'.$originalPaths[1].'"',
+            ], false);
 
         $this->actingAs($owner)
             ->put(route('sales.vehicle-update', $vehicle), [

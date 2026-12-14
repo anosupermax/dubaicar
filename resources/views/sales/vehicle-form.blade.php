@@ -19,12 +19,15 @@
     <p class="font-semibold">Drag and drop photos here</p>
     <p class="text-sm text-slate-500 mt-1">or click to choose multiple images. You can add more photos before saving.</p>
   </div>
-  <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button.</p>
-  <div data-photo-previews class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
+  <input type="hidden" name="cover_image" data-cover-input>
+  <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button. Click Set as cover to choose the front photo and thumbnail.</p>
+  <div data-photo-previews data-initial-cover="{{ \Illuminate\Support\Str::after($v->image_path ?? '', 'storage/') }}" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
     @foreach($v->stored_image_paths as $index => $path)
-      <div data-existing-photo class="relative rounded-lg border border-slate-200 p-2">
+      <div data-existing-photo data-cover-path="{{ $path }}" class="relative rounded-lg border border-slate-200 p-2">
+        <span data-cover-badge class="absolute left-2 top-2 hidden rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">Cover</span>
         <img src="{{ $v->display_images[$index] }}" alt="Current vehicle photo {{ $index + 1 }}" class="w-full h-28 rounded object-cover">
         <input type="hidden" name="existing_images[]" value="{{ $path }}">
+        <button type="button" data-set-cover class="mt-2 w-full rounded bg-blue-100 px-2 py-1 text-sm font-semibold text-blue-700">Set as cover</button>
         <button type="button" data-remove-existing-photo class="mt-2 w-full rounded bg-red-100 px-2 py-1 text-sm font-semibold text-red-700">Remove</button>
       </div>
     @endforeach
@@ -45,10 +48,45 @@
   const dropzone = document.querySelector('[data-photo-dropzone]');
   const previews = document.querySelector('[data-photo-previews]');
   const feedback = document.querySelector('[data-photo-feedback]');
+  const coverInput = document.querySelector('[data-cover-input]');
   if (!input || !dropzone || !previews || !feedback) return;
 
   const selectedFiles = [];
-  const existingCount = () => previews.querySelectorAll('[data-existing-photo]').length;
+  let coverExistingPath = null;
+  let coverNewFile = null;
+
+  const existingCards = () => Array.from(previews.querySelectorAll('[data-existing-photo]'));
+  const existingCount = () => existingCards().length;
+  const initialCover = previews.dataset.initialCover;
+  if (initialCover && existingCards().some((card) => card.dataset.coverPath === initialCover)) {
+    coverExistingPath = initialCover;
+  }
+
+  const renderCoverState = () => {
+    const cards = existingCards();
+    const existingPaths = cards.map((card) => card.dataset.coverPath);
+
+    if (coverExistingPath && !existingPaths.includes(coverExistingPath)) coverExistingPath = null;
+    if (coverNewFile && !selectedFiles.includes(coverNewFile)) coverNewFile = null;
+
+    let coverId = '';
+    if (coverNewFile) coverId = `new:${selectedFiles.indexOf(coverNewFile)}`;
+    else if (coverExistingPath) coverId = `existing:${coverExistingPath}`;
+    else if (existingPaths.length) coverId = `existing:${existingPaths[0]}`;
+    else if (selectedFiles.length) coverId = 'new:0';
+
+    const markCard = (card, isCover) => {
+      card.querySelector('[data-cover-badge]').classList.toggle('hidden', !isCover);
+      card.querySelector('[data-set-cover]').classList.toggle('hidden', isCover);
+      card.classList.toggle('ring-2', isCover);
+      card.classList.toggle('ring-blue-500', isCover);
+    };
+
+    cards.forEach((card) => markCard(card, coverId === `existing:${card.dataset.coverPath}`));
+    previews.querySelectorAll('[data-new-photo]').forEach((card) => markCard(card, coverId === `new:${card.dataset.newIndex}`));
+
+    if (coverInput) coverInput.value = coverId;
+  };
 
   const renderSelectedFiles = () => {
     previews.querySelectorAll('[data-new-photo]').forEach((preview) => {
@@ -59,26 +97,41 @@
     selectedFiles.forEach((file, index) => {
       const preview = document.createElement('div');
       preview.dataset.newPhoto = '';
+      preview.dataset.newIndex = index;
       preview.className = 'relative rounded-lg border border-slate-200 p-2';
+
+      const badge = document.createElement('span');
+      badge.dataset.coverBadge = '';
+      badge.textContent = 'Cover';
+      badge.className = 'absolute left-2 top-2 hidden rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white';
 
       const image = document.createElement('img');
       image.src = URL.createObjectURL(file);
       image.alt = `New vehicle photo ${index + 1}`;
       image.className = 'w-full h-28 rounded object-cover';
 
+      const coverButton = document.createElement('button');
+      coverButton.type = 'button';
+      coverButton.dataset.setCover = '';
+      coverButton.textContent = 'Set as cover';
+      coverButton.className = 'mt-2 w-full rounded bg-blue-100 px-2 py-1 text-sm font-semibold text-blue-700';
+
       const removeButton = document.createElement('button');
       removeButton.type = 'button';
       removeButton.textContent = 'Remove';
       removeButton.className = 'mt-2 w-full rounded bg-red-100 px-2 py-1 text-sm font-semibold text-red-700';
       removeButton.addEventListener('click', () => {
+        if (coverNewFile === selectedFiles[index]) coverNewFile = null;
         URL.revokeObjectURL(image.src);
         selectedFiles.splice(index, 1);
         syncFiles();
       });
 
-      preview.append(image, removeButton);
+      preview.append(badge, image, coverButton, removeButton);
       previews.append(preview);
     });
+
+    renderCoverState();
   };
 
   const syncFiles = () => {
@@ -131,11 +184,31 @@
   dropzone.addEventListener('drop', (event) => addFiles(event.dataTransfer.files));
 
   previews.addEventListener('click', (event) => {
+    const coverButton = event.target.closest('[data-set-cover]');
+    if (coverButton) {
+      const card = coverButton.closest('[data-existing-photo], [data-new-photo]');
+      if (!card) return;
+      if (card.hasAttribute('data-existing-photo')) {
+        coverExistingPath = card.dataset.coverPath;
+        coverNewFile = null;
+      } else {
+        coverNewFile = selectedFiles[Number(card.dataset.newIndex)] ?? null;
+        coverExistingPath = null;
+      }
+      renderCoverState();
+      return;
+    }
+
     const button = event.target.closest('[data-remove-existing-photo]');
     if (!button) return;
-    button.closest('[data-existing-photo]').remove();
+    const card = button.closest('[data-existing-photo]');
+    if (card.dataset.coverPath === coverExistingPath) coverExistingPath = null;
+    card.remove();
     feedback.textContent = `${existingCount() + selectedFiles.length} of 20 images selected.`;
+    renderCoverState();
   });
+
+  renderCoverState();
 })();
 </script>
 @endpush

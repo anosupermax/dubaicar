@@ -483,6 +483,60 @@ class RecordTableActionsTest extends TestCase
         Storage::disk('public')->assertExists($vehicle->stored_image_paths[1]);
     }
 
+    public function test_vehicle_listing_cover_image_can_be_selected_on_edit(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['role' => 'owner']);
+
+        $this->actingAs($owner)
+            ->post(route('sales.vehicle-store'), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'photos' => [
+                    UploadedFile::fake()->image('front.jpg'),
+                    UploadedFile::fake()->image('interior.jpg'),
+                    UploadedFile::fake()->image('rear.jpg'),
+                ],
+            ])
+            ->assertRedirect(route('sales.vehicles'));
+
+        $vehicle = VehicleSale::where('make', 'Toyota')->firstOrFail();
+        $originalPaths = $vehicle->stored_image_paths;
+        $this->assertCount(3, $originalPaths);
+
+        $this->actingAs($owner)
+            ->put(route('sales.vehicle-update', $vehicle), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'existing_images' => $originalPaths,
+                'cover_image' => 'existing:'.$originalPaths[2],
+            ])
+            ->assertRedirect(route('sales.vehicle-show', $vehicle));
+
+        $vehicle->refresh();
+        $this->assertSame($originalPaths[2], $vehicle->stored_image_paths[0]);
+        $this->assertSame('storage/'.$originalPaths[2], $vehicle->image_path);
+        $this->assertSame([$originalPaths[2], $originalPaths[0], $originalPaths[1]], $vehicle->stored_image_paths);
+
+        $this->actingAs($owner)
+            ->put(route('sales.vehicle-update', $vehicle), [
+                'make' => 'Toyota',
+                'model' => 'Camry',
+                'price' => '18500000',
+                'existing_images' => $vehicle->stored_image_paths,
+                'photos' => [UploadedFile::fake()->image('new-cover.jpg')],
+                'cover_image' => 'new:0',
+            ])
+            ->assertRedirect(route('sales.vehicle-show', $vehicle));
+
+        $vehicle->refresh();
+        $this->assertCount(4, $vehicle->stored_image_paths);
+        $this->assertSame('storage/'.$vehicle->stored_image_paths[0], $vehicle->image_path);
+        Storage::disk('public')->assertExists($vehicle->stored_image_paths[0]);
+    }
+
     public function test_vehicle_listing_rejects_more_than_twenty_photos(): void
     {
         Storage::fake('public');

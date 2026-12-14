@@ -47,9 +47,12 @@ class SaleController extends Controller
             'owner_address' => 'nullable|string|max:1000',
             'photos' => 'nullable|array|max:20',
             'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'cover_image' => 'nullable|string|max:2048',
         ]);
-        $imagePaths = $this->storeListingPhotos($data['photos'] ?? []);
-        unset($data['photos']);
+        $newImagePaths = $this->storeListingPhotos($data['photos'] ?? []);
+        $coverPath = $this->resolveCoverImagePath($data['cover_image'] ?? null, [], $newImagePaths);
+        $imagePaths = $coverPath ? $this->moveImageToFront($newImagePaths, $coverPath) : $newImagePaths;
+        unset($data['photos'], $data['cover_image']);
         try {
             $sale = $this->createSaleWithUniqueStockNumber([
                 ...collect($data)->except('price')->toArray(),
@@ -123,6 +126,7 @@ class SaleController extends Controller
             'existing_images.*' => ['required', 'string', 'distinct', Rule::in($currentImagePaths)],
             'photos' => 'nullable|array|max:20',
             'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'cover_image' => 'nullable|string|max:2048',
         ]);
         $existingImages = array_values($data['existing_images'] ?? []);
         $newPhotos = $data['photos'] ?? [];
@@ -138,7 +142,11 @@ class SaleController extends Controller
         }
         $newImagePaths = $this->storeListingPhotos($newPhotos);
         $imagePaths = array_values(array_unique([...$existingImages, ...$newImagePaths]));
-        $updates = collect($data)->except(['price', 'photos', 'existing_images'])->toArray();
+        $coverPath = $this->resolveCoverImagePath($data['cover_image'] ?? null, $existingImages, $newImagePaths);
+        if ($coverPath) {
+            $imagePaths = $this->moveImageToFront($imagePaths, $coverPath);
+        }
+        $updates = collect($data)->except(['price', 'photos', 'existing_images', 'cover_image'])->toArray();
         $updates['price_kobo'] = $priceKobo;
         $updates['balance_kobo'] = $updates['price_kobo'] - $vehicle->deposit_kobo;
         $updates['image_paths'] = $imagePaths;
@@ -180,6 +188,32 @@ class SaleController extends Controller
         }
 
         return $paths;
+    }
+
+    private function resolveCoverImagePath(?string $cover, array $existingImages, array $newImagePaths): ?string
+    {
+        if (! $cover) {
+            return null;
+        }
+
+        if (str_starts_with($cover, 'new:')) {
+            $index = filter_var(substr($cover, 4), FILTER_VALIDATE_INT);
+
+            return $index !== false && isset($newImagePaths[$index]) ? $newImagePaths[$index] : null;
+        }
+
+        if (str_starts_with($cover, 'existing:')) {
+            $path = substr($cover, 9);
+
+            return in_array($path, $existingImages, true) ? $path : null;
+        }
+
+        return null;
+    }
+
+    private function moveImageToFront(array $paths, string $coverPath): array
+    {
+        return [$coverPath, ...array_values(array_diff($paths, [$coverPath]))];
     }
 
     private function publicImagePath(?string $path): ?string

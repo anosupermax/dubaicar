@@ -22,21 +22,20 @@ class VehicleSale extends Model
     /** Public URL for the listing photo, with a gallery fallback. */
     public function getDisplayImageAttribute(): string
     {
-        if ($this->image_path) {
-            if (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://')) {
-                return $this->image_path;
+        $path = $this->stored_image_paths[0] ?? $this->image_path;
+        if ($path) {
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                return $path;
             }
 
-            $path = str_starts_with($this->image_path, 'storage/')
-                ? substr($this->image_path, 8)
-                : $this->image_path;
+            $path = str_starts_with($path, 'storage/')
+                ? substr($path, 8)
+                : $path;
             if (str_starts_with($path, 'images/')) {
                 return asset($path);
             }
 
-            $index = array_search($path, $this->stored_image_paths, true);
-
-            return $this->carPhotoUrl($path, $index === false ? 0 : $index);
+            return $this->carPhotoUrl($path, 0);
         }
         $pool = ['images/car-bmw.jpg', 'images/car-red.jpg', 'images/car-porsche.jpg', 'images/car-mustang.jpg', 'images/car-audi.jpg', 'images/car-white.jpg'];
         return asset($pool[((int) $this->id) % count($pool)]);

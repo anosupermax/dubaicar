@@ -572,6 +572,43 @@ class RecordTableActionsTest extends TestCase
         Storage::disk('public')->assertExists($vehicle->stored_image_paths[0]);
     }
 
+    public function test_vehicle_listing_uses_first_gallery_image_as_cover_when_legacy_path_is_stale(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['role' => 'owner']);
+        $staleCoverPath = UploadedFile::fake()->image('old-cover.jpg')->store('listings', 'public');
+        $selectedCoverPath = UploadedFile::fake()->image('selected-cover.jpg')->store('listings', 'public');
+        $vehicle = VehicleSale::create([
+            'stock_number' => 'DCC-STK-TEST-00003',
+            'make' => 'Toyota',
+            'model' => 'Camry',
+            'price_kobo' => 18500000,
+            'balance_kobo' => 18500000,
+            'sale_status' => 'Available',
+            'image_path' => 'storage/'.$staleCoverPath,
+            'image_paths' => [$selectedCoverPath, $staleCoverPath],
+        ]);
+        $coverUrl = route('public.car-photo', [
+            'car' => $vehicle,
+            'index' => 0,
+            'v' => substr(md5($selectedCoverPath), 0, 12),
+        ]);
+
+        $this->assertSame($coverUrl, $vehicle->display_image);
+        $this->actingAs($owner)
+            ->get(route('sales.vehicles'))
+            ->assertOk()
+            ->assertSee($coverUrl, false);
+        $this->actingAs($owner)
+            ->get(route('sales.vehicle-edit', $vehicle))
+            ->assertOk()
+            ->assertSee('value="existing:'.$selectedCoverPath.'" class="h-4 w-4 accent-blue-600" checked', false);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee($coverUrl, false);
+        $this->get($coverUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    }
+
     public function test_vehicle_listing_rejects_more_than_twenty_photos(): void
     {
         Storage::fake('public');

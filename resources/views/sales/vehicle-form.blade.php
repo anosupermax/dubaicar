@@ -19,7 +19,7 @@
     <p class="font-semibold">Drag and drop photos here</p>
     <p class="text-sm text-slate-500 mt-1">or click to choose multiple images. You can add more photos before saving.</p>
   </div>
-  @php($currentCover = \Illuminate\Support\Str::after($v->image_path ?? '', 'storage/'))
+  @php($currentCover = $v->stored_image_paths[0] ?? null)
   <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button. Select the Cover radio beside a photo, then click Save Changes to change the front photo and thumbnail.</p>
   <div data-photo-previews class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
     @foreach($v->stored_image_paths as $index => $path)

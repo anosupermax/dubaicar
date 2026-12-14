@@ -19,15 +19,18 @@
     <p class="font-semibold">Drag and drop photos here</p>
     <p class="text-sm text-slate-500 mt-1">or click to choose multiple images. You can add more photos before saving.</p>
   </div>
-  <input type="hidden" name="cover_image" data-cover-input>
-  <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button. Click Set as cover to choose the front photo and thumbnail.</p>
-  <div data-photo-previews data-initial-cover="{{ \Illuminate\Support\Str::after($v->image_path ?? '', 'storage/') }}" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
+  @php($currentCover = \Illuminate\Support\Str::after($v->image_path ?? '', 'storage/'))
+  <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button. Select the Cover radio beside a photo, then click Save Changes to change the front photo and thumbnail.</p>
+  <div data-photo-previews class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
     @foreach($v->stored_image_paths as $index => $path)
       <div data-existing-photo data-cover-path="{{ $path }}" class="relative rounded-lg border border-slate-200 p-2">
-        <span data-cover-badge class="absolute left-2 top-2 hidden rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">Cover</span>
+        <span data-cover-badge class="absolute left-2 top-2 {{ $path === $currentCover ? '' : 'hidden' }} rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">Cover</span>
         <img src="{{ $v->display_images[$index] }}" alt="Current vehicle photo {{ $index + 1 }}" class="w-full h-28 rounded object-cover">
         <input type="hidden" name="existing_images[]" value="{{ $path }}">
-        <button type="button" data-set-cover class="mt-2 w-full rounded bg-blue-100 px-2 py-1 text-sm font-semibold text-blue-700">Set as cover</button>
+        <label class="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-blue-100 px-2 py-1 text-sm font-semibold text-blue-700">
+          <input type="radio" name="cover_image" value="existing:{{ $path }}" class="h-4 w-4 accent-blue-600" @checked($path === $currentCover)>
+          Cover
+        </label>
         <button type="button" data-remove-existing-photo class="mt-2 w-full rounded bg-red-100 px-2 py-1 text-sm font-semibold text-red-700">Remove</button>
       </div>
     @endforeach
@@ -48,7 +51,6 @@
   const dropzone = document.querySelector('[data-photo-dropzone]');
   const previews = document.querySelector('[data-photo-previews]');
   const feedback = document.querySelector('[data-photo-feedback]');
-  const coverInput = document.querySelector('[data-cover-input]');
   if (!input || !dropzone || !previews || !feedback) return;
 
   const selectedFiles = [];
@@ -57,9 +59,9 @@
 
   const existingCards = () => Array.from(previews.querySelectorAll('[data-existing-photo]'));
   const existingCount = () => existingCards().length;
-  const initialCover = previews.dataset.initialCover;
-  if (initialCover && existingCards().some((card) => card.dataset.coverPath === initialCover)) {
-    coverExistingPath = initialCover;
+  const checkedRadio = previews.querySelector('input[name="cover_image"]:checked');
+  if (checkedRadio && checkedRadio.value.startsWith('existing:')) {
+    coverExistingPath = checkedRadio.value.slice('existing:'.length);
   }
 
   const renderCoverState = () => {
@@ -77,15 +79,15 @@
 
     const markCard = (card, isCover) => {
       card.querySelector('[data-cover-badge]').classList.toggle('hidden', !isCover);
-      card.querySelector('[data-set-cover]').classList.toggle('hidden', isCover);
       card.classList.toggle('ring-2', isCover);
       card.classList.toggle('ring-blue-500', isCover);
     };
 
     cards.forEach((card) => markCard(card, coverId === `existing:${card.dataset.coverPath}`));
     previews.querySelectorAll('[data-new-photo]').forEach((card) => markCard(card, coverId === `new:${card.dataset.newIndex}`));
-
-    if (coverInput) coverInput.value = coverId;
+    previews.querySelectorAll('input[name="cover_image"]').forEach((radio) => {
+      radio.checked = radio.value === coverId;
+    });
   };
 
   const renderSelectedFiles = () => {
@@ -110,11 +112,19 @@
       image.alt = `New vehicle photo ${index + 1}`;
       image.className = 'w-full h-28 rounded object-cover';
 
-      const coverButton = document.createElement('button');
-      coverButton.type = 'button';
-      coverButton.dataset.setCover = '';
-      coverButton.textContent = 'Set as cover';
-      coverButton.className = 'mt-2 w-full rounded bg-blue-100 px-2 py-1 text-sm font-semibold text-blue-700';
+      const coverLabel = document.createElement('label');
+      coverLabel.className = 'mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-blue-100 px-2 py-1 text-sm font-semibold text-blue-700';
+
+      const coverRadio = document.createElement('input');
+      coverRadio.type = 'radio';
+      coverRadio.name = 'cover_image';
+      coverRadio.value = `new:${index}`;
+      coverRadio.className = 'h-4 w-4 accent-blue-600';
+
+      const coverText = document.createElement('span');
+      coverText.textContent = 'Cover';
+
+      coverLabel.append(coverRadio, coverText);
 
       const removeButton = document.createElement('button');
       removeButton.type = 'button';
@@ -127,7 +137,7 @@
         syncFiles();
       });
 
-      preview.append(badge, image, coverButton, removeButton);
+      preview.append(badge, image, coverLabel, removeButton);
       previews.append(preview);
     });
 
@@ -183,22 +193,20 @@
   });
   dropzone.addEventListener('drop', (event) => addFiles(event.dataTransfer.files));
 
-  previews.addEventListener('click', (event) => {
-    const coverButton = event.target.closest('[data-set-cover]');
-    if (coverButton) {
-      const card = coverButton.closest('[data-existing-photo], [data-new-photo]');
-      if (!card) return;
-      if (card.hasAttribute('data-existing-photo')) {
-        coverExistingPath = card.dataset.coverPath;
-        coverNewFile = null;
-      } else {
-        coverNewFile = selectedFiles[Number(card.dataset.newIndex)] ?? null;
-        coverExistingPath = null;
-      }
-      renderCoverState();
-      return;
+  previews.addEventListener('change', (event) => {
+    const radio = event.target.closest('input[name="cover_image"]');
+    if (!radio) return;
+    if (radio.value.startsWith('existing:')) {
+      coverExistingPath = radio.value.slice('existing:'.length);
+      coverNewFile = null;
+    } else if (radio.value.startsWith('new:')) {
+      coverNewFile = selectedFiles[Number(radio.value.slice(4))] ?? null;
+      coverExistingPath = null;
     }
+    renderCoverState();
+  });
 
+  previews.addEventListener('click', (event) => {
     const button = event.target.closest('[data-remove-existing-photo]');
     if (!button) return;
     const card = button.closest('[data-existing-photo]');

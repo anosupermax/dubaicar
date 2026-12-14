@@ -520,7 +520,6 @@ class RecordTableActionsTest extends TestCase
         $this->assertSame($originalPaths[2], $vehicle->stored_image_paths[0]);
         $this->assertSame('storage/'.$originalPaths[2], $vehicle->image_path);
         $this->assertNotSame($originalCoverUrl, $vehicle->display_image);
-        $this->assertStringContainsString('?v=', $vehicle->display_image);
         $this->assertSame([$originalPaths[2], $originalPaths[0], $originalPaths[1]], $vehicle->stored_image_paths);
 
         $coverUrl = route('public.car-photo', [
@@ -528,6 +527,19 @@ class RecordTableActionsTest extends TestCase
             'index' => 0,
             'v' => substr(md5($originalPaths[2]), 0, 12),
         ]);
+        $this->assertSame($coverUrl, $vehicle->display_image);
+        $this->assertStringContainsString('/photos/0/', $vehicle->display_image);
+        $this->get($coverUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get($coverUrl.'?v=deadbeef1234')->assertOk();
+        $this->get(route('public.car-photo', ['car' => $vehicle, 'index' => 0, 'v' => 'deadbeef1234']))->assertNotFound();
+
+        $previousCover = $this->get(route('public.car-photo', [
+            'car' => $vehicle,
+            'index' => 0,
+            'v' => substr(md5($originalPaths[0]), 0, 12),
+        ]));
+        $previousCover->assertOk();
+        $this->assertStringContainsString(basename($originalPaths[0]), $previousCover->headers->get('Content-Disposition'));
         $this->actingAs($owner)->get(route('sales.vehicles'))->assertOk()->assertSee($coverUrl, false);
         $this->get(route('public.cars'))->assertOk()->assertSee($coverUrl, false);
         $this->get(route('home'))->assertOk()->assertSee($coverUrl, false);
@@ -535,6 +547,8 @@ class RecordTableActionsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('sales.vehicle-edit', $vehicle))
             ->assertOk()
+            ->assertSee('name="cover_image"', false)
+            ->assertSee('value="existing:'.$originalPaths[2].'" class="h-4 w-4 accent-blue-600" checked', false)
             ->assertSeeInOrder([
                 'data-cover-path="'.$originalPaths[2].'"',
                 'data-cover-path="'.$originalPaths[0].'"',

@@ -175,12 +175,23 @@ class PublicController extends Controller
         return view('public.car-show', compact('car'));
     }
 
-    public function carPhoto(VehicleSale $car, int $index)
+    public function carPhoto(VehicleSale $car, int $index, ?string $v = null)
     {
         $paths = $car->stored_image_paths;
-        abort_unless(array_key_exists($index, $paths), 404);
+        $path = null;
+        if ($v !== null) {
+            foreach ($paths as $candidate) {
+                if (substr(md5($candidate), 0, 12) === $v) {
+                    $path = $candidate;
+                    break;
+                }
+            }
+            abort_if($path === null, 404);
+        } else {
+            abort_unless(array_key_exists($index, $paths), 404);
+            $path = $paths[$index];
+        }
 
-        $path = $paths[$index];
         abort_unless(
             str_starts_with($path, 'listings/')
                 && ! str_contains($path, '..')

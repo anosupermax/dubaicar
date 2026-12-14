@@ -548,6 +548,7 @@ class RecordTableActionsTest extends TestCase
             ->get(route('sales.vehicle-edit', $vehicle))
             ->assertOk()
             ->assertSee('name="cover_image"', false)
+            ->assertSee('data-auto-cover-submit', false)
             ->assertSee('value="existing:'.$originalPaths[2].'" class="h-4 w-4 accent-blue-600" checked', false)
             ->assertSeeInOrder([
                 'data-cover-path="'.$originalPaths[2].'"',
@@ -563,13 +564,20 @@ class RecordTableActionsTest extends TestCase
                 'existing_images' => $vehicle->stored_image_paths,
                 'photos' => [UploadedFile::fake()->image('new-cover.jpg')],
                 'cover_image' => 'new:0',
+                'auto_cover_update' => '1',
             ])
-            ->assertRedirect(route('sales.vehicle-show', $vehicle));
+            ->assertRedirect(route('sales.vehicle-edit', $vehicle))
+            ->assertSessionHas('cover_image_updated', true);
 
         $vehicle->refresh();
         $this->assertCount(4, $vehicle->stored_image_paths);
         $this->assertSame('storage/'.$vehicle->stored_image_paths[0], $vehicle->image_path);
         Storage::disk('public')->assertExists($vehicle->stored_image_paths[0]);
+        $this->actingAs($owner)
+            ->get(route('sales.vehicle-edit', $vehicle))
+            ->assertOk()
+            ->assertSee('data-cover-success-modal', false)
+            ->assertSee('This photo is now the default cover image.', false);
     }
 
     public function test_vehicle_listing_uses_first_gallery_image_as_cover_when_legacy_path_is_stale(): void

@@ -20,7 +20,7 @@
     <p class="text-sm text-slate-500 mt-1">or click to choose multiple images. You can add more photos before saving.</p>
   </div>
   @php($currentCover = $v->stored_image_paths[0] ?? null)
-  <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button. Select the Cover radio beside a photo, then click Save Changes to change the front photo and thumbnail.</p>
+  <p data-photo-feedback aria-live="polite" class="mt-2 text-sm text-slate-500">Each image must be JPG, PNG, or WebP. Remove any photo using its Remove button. Select Cover beside a photo to save it as the default immediately; the page will refresh when it is done.</p>
   <div data-photo-previews class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
     @foreach($v->stored_image_paths as $index => $path)
       <div data-existing-photo data-cover-path="{{ $path }}" class="relative rounded-lg border border-slate-200 p-2">
@@ -42,7 +42,18 @@
 <div><label class="lbl">Owner Address</label><textarea name="owner_address" class="input" rows="2" autocomplete="street-address">{{ old('owner_address',$v->owner_address) }}</textarea></div>
 <div class="md:col-span-3"><label class="lbl">Description</label><textarea name="description" class="input" rows="3">{{ old('description',$v->description) }}</textarea></div>
 <div class="md:col-span-3 flex gap-2"><button class="btn bg-blue-600 text-white">{{ $v->exists ? 'Save Changes' : 'Add Car' }}</button>@if($v->exists)<a href="{{ route('sales.vehicle-show',$v) }}" class="btn bg-slate-100">Cancel</a>@endif</div>
+@if($v->exists)<button type="submit" name="auto_cover_update" value="1" data-auto-cover-submit class="sr-only" tabindex="-1" aria-hidden="true">Save selected cover</button>@endif
 </form>
+@if(session('cover_image_updated'))
+<div data-cover-success-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="cover-success-title">
+  <div class="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-xl">
+    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-2xl text-green-700" aria-hidden="true">✓</div>
+    <h2 id="cover-success-title" class="text-lg font-black">Cover image updated</h2>
+    <p class="mt-2 text-sm text-slate-600">This photo is now the default cover image. This page will refresh shortly.</p>
+    <button type="button" data-cover-success-refresh class="btn mt-5 bg-blue-600 text-white">Refresh now</button>
+  </div>
+</div>
+@endif
 @endsection
 @push('scripts')
 <script>
@@ -51,7 +62,9 @@
   const dropzone = document.querySelector('[data-photo-dropzone]');
   const previews = document.querySelector('[data-photo-previews]');
   const feedback = document.querySelector('[data-photo-feedback]');
-  if (!input || !dropzone || !previews || !feedback) return;
+  const form = input?.closest('form');
+  const autoCoverSubmit = form?.querySelector('[data-auto-cover-submit]');
+  if (!input || !dropzone || !previews || !feedback || !form) return;
 
   const selectedFiles = [];
   let coverExistingPath = null;
@@ -204,6 +217,10 @@
       coverExistingPath = null;
     }
     renderCoverState();
+    if (autoCoverSubmit) {
+      if (typeof form.requestSubmit === 'function') form.requestSubmit(autoCoverSubmit);
+      else autoCoverSubmit.click();
+    }
   });
 
   previews.addEventListener('click', (event) => {
@@ -219,4 +236,15 @@
   renderCoverState();
 })();
 </script>
+@if(session('cover_image_updated'))
+<script>
+(() => {
+  const modal = document.querySelector('[data-cover-success-modal]');
+  if (!modal) return;
+  const refresh = () => window.location.reload();
+  modal.querySelector('[data-cover-success-refresh]').addEventListener('click', refresh);
+  window.setTimeout(refresh, 2500);
+})();
+</script>
+@endif
 @endpush

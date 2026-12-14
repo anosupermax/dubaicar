@@ -127,6 +127,7 @@ class SaleController extends Controller
             'photos' => 'nullable|array|max:20',
             'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
             'cover_image' => 'nullable|string|max:2048',
+            'auto_cover_update' => 'sometimes|boolean',
         ]);
         $existingImages = array_values($data['existing_images'] ?? []);
         $newPhotos = $data['photos'] ?? [];
@@ -146,7 +147,7 @@ class SaleController extends Controller
         if ($coverPath) {
             $imagePaths = $this->moveImageToFront($imagePaths, $coverPath);
         }
-        $updates = collect($data)->except(['price', 'photos', 'existing_images', 'cover_image'])->toArray();
+        $updates = collect($data)->except(['price', 'photos', 'existing_images', 'cover_image', 'auto_cover_update'])->toArray();
         $updates['price_kobo'] = $priceKobo;
         $updates['balance_kobo'] = $updates['price_kobo'] - $vehicle->deposit_kobo;
         $updates['image_paths'] = $imagePaths;
@@ -154,6 +155,10 @@ class SaleController extends Controller
         $vehicle->update($updates);
         AuditLog::record(auth()->user(), 'Sale Vehicle Edited', 'VehicleSale', $vehicle->id, $old, $vehicle->fresh()->toArray());
         $this->deleteListingPhotos(array_diff($currentImagePaths, $imagePaths));
+
+        if ($data['auto_cover_update'] ?? false) {
+            return redirect()->route('sales.vehicle-edit', $vehicle)->with('cover_image_updated', true);
+        }
 
         return redirect()->route('sales.vehicle-show', $vehicle)->with('success', 'Vehicle listing updated.');
     }
